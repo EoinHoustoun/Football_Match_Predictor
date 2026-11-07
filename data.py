@@ -444,7 +444,11 @@ def _fetch_fotmob_xg(seasons: set[str], fd_names: set[str]) -> pd.DataFrame:
             print(f"Warning: FotMob fixture list failed for {season}: {e}")
             continue
         for m in matches:
-            path = cache_dir / f"{m['id']}.json"
+            try:
+                mid = int(m["id"])   # numeric only: the id becomes a filename
+            except (KeyError, TypeError, ValueError):
+                continue
+            path = cache_dir / f"{mid}.json"
             detail = None
             if path.exists():
                 try:
@@ -454,13 +458,13 @@ def _fetch_fotmob_xg(seasons: set[str], fd_names: set[str]) -> pd.DataFrame:
             if detail is None:
                 try:
                     detail = requests.get("https://www.fotmob.com/api/data/matchDetails",
-                                          params={"matchId": m["id"]},
+                                          params={"matchId": mid},
                                           headers=headers, timeout=20).json()
                     if _fm_match_xg(detail):          # cache only complete matches
                         path.write_text(json.dumps(detail))
                     time.sleep(0.25)
                 except Exception as e:
-                    print(f"Warning: FotMob match {m['id']} failed: {e}")
+                    print(f"Warning: FotMob match {mid} failed: {e}")
                     continue
             xg = _fm_match_xg(detail)
             if not xg:
