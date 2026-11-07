@@ -11275,6 +11275,12 @@ def main():
                     f"unreachable. Predictions are falling back to the "
                     f"shots-conversion proxy, which is weaker for draw detection."
                 )
+            elif _cov.get("fotmob"):
+                st.info(
+                    f"xG source for {_cur_season}: {_cov['fotmob']}/{_cov['total']} "
+                    f"matches from FotMob (Understat unavailable), rescaled to "
+                    f"Understat's scale."
+                )
     except Exception:
         pass
 

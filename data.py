@@ -334,13 +334,12 @@ def _fetch_understat_xg() -> pd.DataFrame:
     for year in _UNDERSTAT_YEARS:
         cache = DATA_DIR / f"understat_{year}.json"
 
-        # Re-fetch the current season's xG cache daily
-        is_current = year >= datetime.now().year - 1
-        if cache.exists() and is_current:
-            age_hours = (datetime.now().timestamp() - cache.stat().st_mtime) / 3600
-            if age_hours > 24:
-                cache.unlink()
-
+        # Re-fetch the CURRENT season's xG daily; finished seasons never change.
+        # The stale file is kept until a fetch succeeds: the old rule unlinked
+        # it first and treated last season as "current" too, so when Understat
+        # went into maintenance on 3 Nov 2026 a whole season of real xG was
+        # deleted and the model fell back to the shots proxy.
+        stale = None
         if cache.exists():
             try:
                 data = json.loads(cache.read_text())
@@ -349,6 +348,10 @@ def _fetch_understat_xg() -> pd.DataFrame:
                 data = None
         else:
             data = None
+        if data is not None and year == _CUR_SEASON_START:
+            age_hours = (datetime.now().timestamp() - cache.stat().st_mtime) / 3600
+            if age_hours > 24:
+                stale, data = data, None
 
         if data is None:
             url = f"https://understat.com/getLeagueData/EPL/{year}"
@@ -363,7 +366,9 @@ def _fetch_understat_xg() -> pd.DataFrame:
                 cache.write_text(json.dumps(data))
             except Exception as e:
                 print(f"Warning: Understat fetch failed for {year}: {e}")
-                continue
+                if stale is None:
+                    continue
+                data = stale   # serve yesterday's copy rather than nothing
 
         for m in data.get("dates", []):
             if not m.get("isResult"):
@@ -382,6 +387,92 @@ def _fetch_understat_xg() -> pd.DataFrame:
     if not records:
         return pd.DataFrame(columns=["HomeTeam", "AwayTeam", "Date", "xg_h_us", "xg_a_us"])
     return pd.DataFrame(records)
+
+
+# FotMob (Opta) xG is the fallback when Understat has no row for a match.
+# Put on Understat's scale with a fit on 2024-25 (84 team-matches, r=0.94):
+# Understat ~= 1.02 * FotMob + 0.10. Shadow test 7 Nov 2026: with this fill
+# the weekend's proxy-driven Under 2.5 / Draw bets all fell below the gates.
+_FM_TO_US_SLOPE, _FM_TO_US_ICPT = 1.02, 0.10
+_FM_LEAGUE_ID = 47
+_FM_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+          "(KHTML, like Gecko) Chrome/130.0 Safari/537.36")
+
+
+def _fm_match_xg(detail: dict) -> tuple[float, float] | None:
+    try:
+        for per in detail["content"]["stats"]["Periods"]["All"]["stats"]:
+            for s in per["stats"]:
+                if s.get("key") == "expected_goals" and None not in s["stats"]:
+                    return float(s["stats"][0]), float(s["stats"][1])
+    except (KeyError, TypeError, ValueError, IndexError):
+        pass
+    return None
+
+
+def _fm_to_fd_name(raw: str, fd_names: set[str]) -> str:
+    """'Brighton & Hove Albion' -> 'Brighton', 'Nottingham Forest' -> "Nott'm Forest"."""
+    raw = _US_TO_FD.get(raw, raw)
+    if raw in fd_names:
+        return raw
+    contained = [t for t in fd_names if t.lower() in raw.lower()]
+    if contained:
+        return max(contained, key=len)
+    close = difflib.get_close_matches(raw, list(fd_names), n=1, cutoff=0.6)
+    return close[0] if close else raw
+
+
+def _fetch_fotmob_xg(seasons: set[str], fd_names: set[str]) -> pd.DataFrame:
+    """Finished-match team xG from FotMob for the given seasons ('2025-26').
+
+    Each finished match is cached forever in data/fotmob/<id>.json (it cannot
+    change), so after the first fill a run only fetches the new results.
+    Never raises: a FotMob failure leaves the shots proxy in place, as before.
+    """
+    cache_dir = DATA_DIR / "fotmob"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    headers = {"User-Agent": _FM_UA}
+    rows = []
+    for season in sorted(seasons):
+        start = int(season[:4])
+        try:
+            lg = requests.get("https://www.fotmob.com/api/data/leagues",
+                              params={"id": _FM_LEAGUE_ID, "season": f"{start}/{start + 1}"},
+                              headers=headers, timeout=20).json()
+            matches = [m for m in lg["fixtures"]["allMatches"] if m["status"].get("finished")]
+        except Exception as e:
+            print(f"Warning: FotMob fixture list failed for {season}: {e}")
+            continue
+        for m in matches:
+            path = cache_dir / f"{m['id']}.json"
+            detail = None
+            if path.exists():
+                try:
+                    detail = json.loads(path.read_text())
+                except Exception:
+                    detail = None
+            if detail is None:
+                try:
+                    detail = requests.get("https://www.fotmob.com/api/data/matchDetails",
+                                          params={"matchId": m["id"]},
+                                          headers=headers, timeout=20).json()
+                    if _fm_match_xg(detail):          # cache only complete matches
+                        path.write_text(json.dumps(detail))
+                    time.sleep(0.25)
+                except Exception as e:
+                    print(f"Warning: FotMob match {m['id']} failed: {e}")
+                    continue
+            xg = _fm_match_xg(detail)
+            if not xg:
+                continue
+            rows.append({
+                "HomeTeam": _fm_to_fd_name(m["home"]["name"], fd_names),
+                "AwayTeam": _fm_to_fd_name(m["away"]["name"], fd_names),
+                "Date": pd.to_datetime(detail["general"]["matchTimeUTCDate"][:10]),
+                "xg_h_fm": _FM_TO_US_SLOPE * xg[0] + _FM_TO_US_ICPT,
+                "xg_a_fm": _FM_TO_US_SLOPE * xg[1] + _FM_TO_US_ICPT,
+            })
+    return pd.DataFrame(rows, columns=["HomeTeam", "AwayTeam", "Date", "xg_h_fm", "xg_a_fm"])
 
 
 def load_data() -> pd.DataFrame:
@@ -474,14 +565,31 @@ def load_data() -> pd.DataFrame:
         df["xg_h_us"] = np.nan
         df["xg_a_us"] = np.nan
 
+    # FotMob fills any match Understat could not supply (outage, lag).
+    df["xg_src"] = np.where(df["xg_h_us"].notna(), "understat", None)
+    gap_seasons = set(df.loc[df["xg_h_us"].isna(), "Season"].astype(str))
+    if gap_seasons:
+        fd_names = set(df["HomeTeam"]) | set(df["AwayTeam"])
+        fm_df = _fetch_fotmob_xg(gap_seasons, fd_names)
+        if len(fm_df):
+            df = df.merge(fm_df, on=["Date", "HomeTeam", "AwayTeam"], how="left")
+            fill = df["xg_h_us"].isna() & df["xg_h_fm"].notna()
+            df.loc[fill, "xg_h_us"] = df.loc[fill, "xg_h_fm"]
+            df.loc[fill, "xg_a_us"] = df.loc[fill, "xg_a_fm"]
+            df.loc[fill, "xg_src"] = "fotmob"
+            df = df.drop(columns=["xg_h_fm", "xg_a_fm"])
+            print(f"  FotMob xG filled {int(fill.sum())} rows")
+
     # Record per-season real-xG coverage so the app can surface a degraded
-    # state (Understat down → model silently on shots-conversion proxy).
+    # state (no real xG → model silently on shots-conversion proxy).
     XG_COVERAGE.clear()
     for season, grp in df.groupby("Season"):
         XG_COVERAGE[str(season)] = {
             "matched": int(grp["xg_h_us"].notna().sum()),
+            "fotmob":  int((grp["xg_src"] == "fotmob").sum()),
             "total":   int(len(grp)),
         }
+    df = df.drop(columns=["xg_src"])
 
     if "HST" in df.columns and "AST" in df.columns:
         df["HST"] = pd.to_numeric(df["HST"], errors="coerce")

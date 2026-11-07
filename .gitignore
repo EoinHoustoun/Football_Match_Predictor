@@ -50,3 +50,6 @@ data/prediction_log.json
 data/cache/
 data/notify.json
 data/notify_sent.json
+
+# FotMob match-detail cache (xG fallback)
+data/fotmob/
