@@ -30,7 +30,7 @@ import requests        # noqa: E402
 import pandas as pd    # noqa: E402
 
 from data import (  # noqa: E402
-    load_data, add_rolling_features, get_current_stats, get_current_elo,
+    load_data, xg_ok, add_rolling_features, get_current_stats, get_current_elo,
     get_current_teams,
 )
 from models import (  # noqa: E402
@@ -279,6 +279,10 @@ def main() -> int:
     if is_dry:
         print(f"\nDRY RUN — no bets placed. To actually place, re-run with --place")
         return 0
+
+    if not xg_ok(df):
+        print("\nReal xG coverage is too low: refusing to place bets.")
+        return 1
 
     # ── LIVE PLACE ───────────────────────────────────────────────────
     print("\nPlacing bets via auto_place_value_bets…\n")

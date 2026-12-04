@@ -422,61 +422,83 @@ def _fm_to_fd_name(raw: str, fd_names: set[str]) -> str:
     return close[0] if close else raw
 
 
-def _fetch_fotmob_xg(seasons: set[str], fd_names: set[str]) -> pd.DataFrame:
-    """Finished-match team xG from FotMob for the given seasons ('2025-26').
+def _cached_fotmob_xg(seasons: set[str], fd_names: set[str]) -> pd.DataFrame:
+    """Finished-match team xG from the FotMob files already on disk.
 
-    Each finished match is cached forever in data/fotmob/<id>.json (it cannot
-    change), so after the first fill a run only fetches the new results.
-    Never raises: a FotMob failure leaves the shots proxy in place, as before.
+    Disk only. FotMob began refusing automated requests (401) on 3 Dec 2026,
+    so nothing here goes to the network. The old code also skipped the whole
+    cache when FotMob's fixture list failed, which put 500 cached matches back
+    on the shots proxy; the files are now read directly.
     """
-    cache_dir = DATA_DIR / "fotmob"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    headers = {"User-Agent": _FM_UA}
     rows = []
-    for season in sorted(seasons):
-        start = int(season[:4])
+    for path in sorted((DATA_DIR / "fotmob").glob("*.json")):
         try:
-            lg = requests.get("https://www.fotmob.com/api/data/leagues",
-                              params={"id": _FM_LEAGUE_ID, "season": f"{start}/{start + 1}"},
-                              headers=headers, timeout=20).json()
-            matches = [m for m in lg["fixtures"]["allMatches"] if m["status"].get("finished")]
-        except Exception as e:
-            print(f"Warning: FotMob fixture list failed for {season}: {e}")
+            detail = json.loads(path.read_text())
+            gen = detail["general"]
+            date = pd.to_datetime(gen["matchTimeUTCDate"][:10])
+            home, away = gen["homeTeam"]["name"], gen["awayTeam"]["name"]
+        except Exception:
             continue
-        for m in matches:
-            try:
-                mid = int(m["id"])   # numeric only: the id becomes a filename
-            except (KeyError, TypeError, ValueError):
+        start = date.year if date.month >= 7 else date.year - 1
+        if f"{start}-{str(start + 1)[2:]}" not in seasons:
+            continue
+        xg = _fm_match_xg(detail)
+        if not xg:
+            continue
+        rows.append({
+            "HomeTeam": _fm_to_fd_name(home, fd_names),
+            "AwayTeam": _fm_to_fd_name(away, fd_names),
+            "Date": date,
+            "xg_h_fm": _FM_TO_US_SLOPE * xg[0] + _FM_TO_US_ICPT,
+            "xg_a_fm": _FM_TO_US_SLOPE * xg[1] + _FM_TO_US_ICPT,
+        })
+    out = pd.DataFrame(rows, columns=["HomeTeam", "AwayTeam", "Date", "xg_h_fm", "xg_a_fm"])
+    return out.drop_duplicates(["HomeTeam", "AwayTeam", "Date"])
+
+
+def _fill_from_football_data(df: pd.DataFrame) -> pd.DataFrame:
+    """Fill rows with no xG yet from football-data's HxG/AxG (2026-27 onward).
+
+    Same Opta scale as FotMob (r 0.998, MAE 0.017 on 240 team-matches), so the
+    same map to Understat's scale applies. Both sides must be present.
+    """
+    if not {"HxG", "AxG"} <= set(df.columns):
+        return df
+    h = pd.to_numeric(df["HxG"], errors="coerce")
+    a = pd.to_numeric(df["AxG"], errors="coerce")
+    fill = df["xg_h_us"].isna() & h.notna() & a.notna()
+    df.loc[fill, "xg_h_us"] = _FM_TO_US_SLOPE * h[fill] + _FM_TO_US_ICPT
+    df.loc[fill, "xg_a_us"] = _FM_TO_US_SLOPE * a[fill] + _FM_TO_US_ICPT
+    df.loc[fill, "xg_src"] = "footballdata"
+    if fill.any():
+        print(f"  football-data xG filled {int(fill.sum())} rows")
+    return df
+
+
+def xg_ok(df: pd.DataFrame, min_share: float = 0.90, early_lag: int = 10) -> bool:
+    """May bets be placed on this frame? False unless the current AND previous
+    seasons carry real xG on at least `min_share` of their matches.
+
+    Fails closed: a missing column, a season absent from the data (a failed
+    download) or any error means no betting. Early in a season a few matches
+    awaiting xG are a lag, not an outage, so `early_lag` rows may be missing
+    while under 60 matches have been played.
+    """
+    try:
+        cur = max(SEASONS)
+        prev = sorted(SEASONS)[-2]
+        for season in (cur, prev):
+            grp = df[df["Season"].astype(str) == season]
+            if not len(grp):
+                return False
+            missing = int(grp["xg_src"].isna().sum())
+            if season == cur and len(grp) < 60 and missing <= min(early_lag, len(grp) // 2):
                 continue
-            path = cache_dir / f"{mid}.json"
-            detail = None
-            if path.exists():
-                try:
-                    detail = json.loads(path.read_text())
-                except Exception:
-                    detail = None
-            if detail is None:
-                try:
-                    detail = requests.get("https://www.fotmob.com/api/data/matchDetails",
-                                          params={"matchId": mid},
-                                          headers=headers, timeout=20).json()
-                    if _fm_match_xg(detail):          # cache only complete matches
-                        path.write_text(json.dumps(detail))
-                    time.sleep(0.25)
-                except Exception as e:
-                    print(f"Warning: FotMob match {mid} failed: {e}")
-                    continue
-            xg = _fm_match_xg(detail)
-            if not xg:
-                continue
-            rows.append({
-                "HomeTeam": _fm_to_fd_name(m["home"]["name"], fd_names),
-                "AwayTeam": _fm_to_fd_name(m["away"]["name"], fd_names),
-                "Date": pd.to_datetime(detail["general"]["matchTimeUTCDate"][:10]),
-                "xg_h_fm": _FM_TO_US_SLOPE * xg[0] + _FM_TO_US_ICPT,
-                "xg_a_fm": _FM_TO_US_SLOPE * xg[1] + _FM_TO_US_ICPT,
-            })
-    return pd.DataFrame(rows, columns=["HomeTeam", "AwayTeam", "Date", "xg_h_fm", "xg_a_fm"])
+            if 1 - missing / len(grp) < min_share:
+                return False
+        return True
+    except Exception:
+        return False
 
 
 def load_data() -> pd.DataFrame:
@@ -543,7 +565,9 @@ def load_data() -> pd.DataFrame:
                 "BFECH", "BFECD", "BFECA",
                 "AvgH", "AvgD", "AvgA",
                 "P>2.5", "P<2.5",
-                "Avg>2.5", "Avg<2.5"]:
+                "Avg>2.5", "Avg<2.5",
+                # Match xG, published from 2026-27 (see _fill_from_football_data).
+                "HxG", "AxG"]:
         if col in raw.columns:
             keep.append(col)
 
@@ -569,12 +593,14 @@ def load_data() -> pd.DataFrame:
         df["xg_h_us"] = np.nan
         df["xg_a_us"] = np.nan
 
-    # FotMob fills any match Understat could not supply (outage, lag).
+    # Order: Understat, football-data's own xG, then FotMob files on disk.
+    # Anything left falls to the shots proxy, and xg_ok() blocks betting.
     df["xg_src"] = np.where(df["xg_h_us"].notna(), "understat", None)
+    df = _fill_from_football_data(df)
     gap_seasons = set(df.loc[df["xg_h_us"].isna(), "Season"].astype(str))
     if gap_seasons:
         fd_names = set(df["HomeTeam"]) | set(df["AwayTeam"])
-        fm_df = _fetch_fotmob_xg(gap_seasons, fd_names)
+        fm_df = _cached_fotmob_xg(gap_seasons, fd_names)
         if len(fm_df):
             df = df.merge(fm_df, on=["Date", "HomeTeam", "AwayTeam"], how="left")
             fill = df["xg_h_us"].isna() & df["xg_h_fm"].notna()
@@ -591,9 +617,9 @@ def load_data() -> pd.DataFrame:
         XG_COVERAGE[str(season)] = {
             "matched": int(grp["xg_h_us"].notna().sum()),
             "fotmob":  int((grp["xg_src"] == "fotmob").sum()),
+            "footballdata": int((grp["xg_src"] == "footballdata").sum()),
             "total":   int(len(grp)),
         }
-    df = df.drop(columns=["xg_src"])
 
     if "HST" in df.columns and "AST" in df.columns:
         df["HST"] = pd.to_numeric(df["HST"], errors="coerce")

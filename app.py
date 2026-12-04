@@ -34,6 +34,7 @@ from data import (
     get_head_to_head,
     get_team_form,
     load_data,
+    xg_ok,
     team_match_counts,
 )
 from models import (
@@ -11101,6 +11102,12 @@ def _session_auto_bet_run(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
         pf.save_portfolio(main_port)
         pf.save_portfolio_two(mt_port)
         return
+    if not xg_ok(df):
+        _log_activity_event("warning",
+                            message="Real xG coverage too low: auto-bet blocked (app load)")
+        pf.save_portfolio(main_port)
+        pf.save_portfolio_two(mt_port)
+        return
 
     _log_activity_event("run_started", source="app_load")
 
@@ -11275,11 +11282,11 @@ def main():
                     f"unreachable. Predictions are falling back to the "
                     f"shots-conversion proxy, which is weaker for draw detection."
                 )
-            elif _cov.get("fotmob"):
+            elif _cov.get("footballdata") or _cov.get("fotmob"):
                 st.info(
-                    f"xG source for {_cur_season}: {_cov['fotmob']}/{_cov['total']} "
-                    f"matches from FotMob (Understat unavailable), rescaled to "
-                    f"Understat's scale."
+                    f"xG source for {_cur_season}: {_cov.get('footballdata', 0)} from "
+                    f"football-data and {_cov.get('fotmob', 0)} from saved FotMob files, "
+                    f"out of {_cov['total']} matches (Understat unavailable)."
                 )
     except Exception:
         pass

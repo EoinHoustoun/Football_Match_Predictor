@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 
 from data import (  # noqa: E402
-    load_data, add_rolling_features, fetch_upcoming_fixtures,
+    load_data, xg_ok, add_rolling_features, fetch_upcoming_fixtures,
     get_current_stats, get_current_elo, team_match_counts,
 )
 from models import (  # noqa: E402
@@ -204,6 +204,10 @@ def main() -> int:
         log_event("warning", message="No Odds API key configured — auto-bet skipped")
     elif not (main_enabled or mt_enabled):
         log_event("info", message="Auto-bet is disabled on both portfolios")
+    elif not xg_ok(df):
+        # Settled above, saved below; no bets on the shots proxy.
+        print("  Real xG is missing: no bets placed this run")
+        log_event("warning", message="Real xG coverage too low: auto-bet blocked")
     else:
         print(f"[{datetime.now():%H:%M:%S}] Fetching upcoming fixtures + live odds…")
         try:
