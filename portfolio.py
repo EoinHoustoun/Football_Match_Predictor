@@ -428,7 +428,7 @@ def backup_result_days(ports, df: pd.DataFrame, today=None) -> list:
                 continue
             try:
                 d = pd.Timestamp(bet["date"]).normalize()
-            except (KeyError, ValueError, TypeError):
+            except (KeyError, ValueError, TypeError, AttributeError):
                 continue
             if d < today and (bet["home"], bet["away"], d) not in have:
                 days.add(d)
