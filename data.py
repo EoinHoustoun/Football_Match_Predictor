@@ -558,14 +558,25 @@ def load_data() -> pd.DataFrame:
                 "B365H", "B365D", "B365A",
                 "MaxH", "MaxD", "MaxA",
                 "B365>2.5", "B365<2.5",
-                # Closing-line columns for CLV (Pinnacle = sharp benchmark).
-                # Betfair Exchange close (BFEC*) is the fallback sharp line:
-                # the 2026-27 file has no Pinnacle columns at all.
+                # PRE-CLOSING prices: football-data collects the plain columns
+                # on Friday afternoon (weekend games) or Tuesday afternoon
+                # (midweek games). They are bet-time benchmarks, never a close.
                 "PSH", "PSD", "PSA",
-                "BFECH", "BFECD", "BFECA",
                 "AvgH", "AvgD", "AvgA",
                 "P>2.5", "P<2.5",
                 "Avg>2.5", "Avg<2.5",
+                # CLOSING prices carry a "C". These are the only columns CLV
+                # may be measured against (portfolio._CLOSING_ODDS_COLUMNS).
+                # Pinnacle close is the sharp benchmark; the 2026-27 file has
+                # no Pinnacle columns at all, so the Betfair Exchange close
+                # and the panel-average close are the fallbacks. Every column
+                # is optional: a file without it is loaded as is.
+                "PSCH", "PSCD", "PSCA",
+                "PC>2.5", "PC<2.5",
+                "BFECH", "BFECD", "BFECA",
+                "BFEC>2.5", "BFEC<2.5",
+                "AvgCH", "AvgCD", "AvgCA",
+                "AvgC>2.5", "AvgC<2.5",
                 # Match xG, published from 2026-27 (see _fill_from_football_data).
                 "HxG", "AxG"]:
         if col in raw.columns:

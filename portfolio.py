@@ -818,13 +818,16 @@ def _gate(market_gates: dict | None, market: str, key: str, default):
     return default
 
 
-# Bookmaker odds sources available in football-data CSVs.
-#   "B365" : Bet365 kickoff
-#   "Max"  : best price across the panel at kickoff (recommended for +EV)
-#   "Avg"  : panel average kickoff
-#   "PS"   : Pinnacle kickoff (sharp, used for CLV)
-# Each maps to the column prefix; O/U keys are None when the source has no
-# over/under coverage (PS doesn't, in football-data).
+# Bookmaker odds sources available in football-data CSVs. All four are
+# PRE-CLOSING prices, collected Friday afternoon for weekend games and Tuesday
+# afternoon for midweek games (football-data notes.txt). None is a closing
+# price and none is used for CLV: see _CLOSING_ODDS_COLUMNS for the close.
+#   "B365" : Bet365, pre-closing
+#   "Max"  : best price across the panel, pre-closing (recommended for +EV)
+#   "Avg"  : panel average, pre-closing
+#   "PS"   : Pinnacle, pre-closing (sharp bet-time benchmark, NOT the close)
+# Each maps to the column prefix; O/U keys are None when the source is not
+# wired for over/under here (PS is left unwired).
 ODDS_SOURCES = {
     "B365": {"H": "B365H", "D": "B365D", "A": "B365A",
              "O25": "B365>2.5", "U25": "B365<2.5"},
@@ -1959,34 +1962,63 @@ def fetch_live_odds(api_key: str) -> dict:
 
 # ── Closing-line value (CLV) ────────────────────────────────────────────────
 
-# Mapping of bet markets → ordered list of CSV columns to try for closing odds.
-# Pinnacle close (PSH/PSD/PSA) is the gold-standard sharp benchmark. When it is
-# missing the Betfair Exchange close (BFEC*) is the next sharpest thing on the
-# file; the industry average (Avg*) is a soft benchmark and B365 the last
-# resort. football-data.co.uk dropped the Pinnacle columns from the 2026-27
-# file, and against the panel average this season's CLV read +8.5% where the
-# exchange close said +3.9% (data/diagnostics/gw5_review_2026-09-22.md).
+# Mapping of bet markets to the ordered list of CSV columns to try for the
+# closing price. CLOSING columns only: on football-data.co.uk the plain columns
+# (PSH/PSD/PSA, AvgH/D/A, B365*, P<2.5, Avg<2.5 ...) are PRE-CLOSING prices
+# collected Friday or Tuesday afternoon, and the real close carries a "C".
+# Until 22 Nov 2026 this list held the plain columns, so "CLV" was measured
+# against an early price for every market except the Betfair draw fallback
+# (data/diagnostics/clv_and_inputs_review_2026-11-22.md).
+#
+# Order: Pinnacle close (sharp benchmark), then Betfair Exchange close (sharp,
+# before commission, so a strict yardstick), then the panel-average close
+# (soft). football-data dropped the Pinnacle columns from the 2026-27 file.
+# No early price and no single soft book (B365C*) is ever used: if none of the
+# three exists the bet stays untagged, which is the honest state.
+# tests/test_clv_close.py holds a static guard on this table.
 _CLOSING_ODDS_COLUMNS = {
-    "H":       ["PSH", "BFECH", "AvgH", "B365H"],
-    "D":       ["PSD", "BFECD", "AvgD", "B365D"],
-    "A":       ["PSA", "BFECA", "AvgA", "B365A"],
-    "over25":  ["P>2.5", "Avg>2.5", "B365>2.5"],
-    "under25": ["P<2.5", "Avg<2.5", "B365<2.5"],
+    "H":       ["PSCH",   "BFECH",    "AvgCH"],
+    "D":       ["PSCD",   "BFECD",    "AvgCD"],
+    "A":       ["PSCA",   "BFECA",    "AvgCA"],
+    "over25":  ["PC>2.5", "BFEC>2.5", "AvgC>2.5"],
+    "under25": ["PC<2.5", "BFEC<2.5", "AvgC<2.5"],
 }
 
+# Closing column to the `clv_source` label stored on the bet.
+CLV_SOURCE_LABELS = ("pinnacle_close", "betfair_close", "avg_close")
+_CLOSING_COLUMN_SOURCE = {
+    col: label
+    for cols in _CLOSING_ODDS_COLUMNS.values()
+    for col, label in zip(cols, CLV_SOURCE_LABELS)
+}
+# Bets tagged before the source was recorded carry no `clv_source`; summaries
+# group them under this label so per-source counts always add up to n.
+CLV_SOURCE_UNKNOWN = "unknown"
 
-def extract_closing_odds(home: str, away: str, date_str: str, market: str,
-                         df: pd.DataFrame) -> float | None:
-    """Look up closing odds from the football-data CSV for a finished match.
-    Returns None if the match isn't found or no closing-odds column has a value.
+
+def closing_source_label(column: str | None) -> str | None:
+    """`clv_source` label for a closing column, None for anything else."""
+    return _CLOSING_COLUMN_SOURCE.get(column) if column else None
+
+
+def extract_closing_odds_with_source(
+        home: str, away: str, date_str: str, market: str,
+        df: pd.DataFrame) -> tuple[float | None, str | None, str | None]:
+    """Closing price for a finished match plus where it came from.
+
+    Returns `(price, column, source)`: the price, the CSV column it was read
+    from and the `clv_source` label (`pinnacle_close`, `betfair_close`,
+    `avg_close`). All three are None when the match is not found or no closing
+    column holds a valid price. Never returns a pre-closing price.
     """
+    none = (None, None, None)
     try:
         md = pd.to_datetime(date_str).normalize()
     except Exception:
-        return None
+        return none
     rows = df[(df["HomeTeam"] == home) & (df["AwayTeam"] == away) & (df["Date"] == md)]
     if len(rows) == 0:
-        return None
+        return none
     row = rows.iloc[0]
     for col in _CLOSING_ODDS_COLUMNS.get(market, []):
         if col not in row.index:
@@ -1997,8 +2029,19 @@ def extract_closing_odds(home: str, away: str, date_str: str, market: str,
             continue
         if np.isnan(v) or v <= 1.0:
             continue
-        return v
-    return None
+        return v, col, _CLOSING_COLUMN_SOURCE[col]
+    return none
+
+
+def extract_closing_odds(home: str, away: str, date_str: str, market: str,
+                         df: pd.DataFrame) -> float | None:
+    """Look up closing odds from the football-data CSV for a finished match.
+    Returns None if the match isn't found or no closing-odds column has a value.
+
+    Reads closing columns only (see `_CLOSING_ODDS_COLUMNS`); use
+    `extract_closing_odds_with_source` when the source is needed too.
+    """
+    return extract_closing_odds_with_source(home, away, date_str, market, df)[0]
 
 
 def compute_clv(taken_odds: float, closing_odds: float) -> float | None:
@@ -2016,11 +2059,15 @@ def compute_clv(taken_odds: float, closing_odds: float) -> float | None:
 
 
 def backfill_clv_for_settled_bets(p: dict, df: pd.DataFrame) -> int:
-    """Add `closing_odds` and `clv` fields to every settled single bet that
-    doesn't already have them. Returns count of bets newly tagged.
+    """Add `closing_odds`, `clv` and `clv_source` fields to every settled
+    single bet that doesn't already have a CLV. Returns count of bets newly
+    tagged.
 
     Skips accumulators (multi-leg CLV is its own design) and pending bets
-    (closing odds aren't in the CSV until the match has played).
+    (closing odds aren't in the CSV until the match has played). A bet whose
+    match has no closing price yet stays untagged and is retried next call.
+    Bets already tagged are never re-measured here: correcting old values is a
+    deliberate one-off (scripts/recompute_clv_close.py).
     """
     n_updated = 0
     for bet in p["bets"]:
@@ -2030,13 +2077,14 @@ def backfill_clv_for_settled_bets(p: dict, df: pd.DataFrame) -> int:
             continue
         if bet.get("clv") is not None and bet.get("closing_odds") is not None:
             continue
-        closing = extract_closing_odds(
+        closing, _col, source = extract_closing_odds_with_source(
             bet["home"], bet["away"], bet["date"], bet["market"], df
         )
         if closing is None:
             continue
         bet["closing_odds"] = round(float(closing), 2)
         bet["clv"] = compute_clv(float(bet["odds"]), float(closing))
+        bet["clv_source"] = source
         n_updated += 1
     return n_updated
 
@@ -2096,20 +2144,42 @@ def clv_rolling(p: dict, windows=(5, 10, 20)) -> dict:
     }
 
 
+def _clv_stats(values: list) -> dict:
+    arr = np.array(values, dtype=float)
+    return {"n":       int(len(arr)),
+            "median":  float(np.median(arr)),
+            "mean":    float(np.mean(arr)),
+            "pct_pos": float((arr > 0).mean() * 100)}
+
+
 def clv_summary(p: dict) -> dict:
-    """Aggregate CLV stats across settled single bets that have a CLV tag."""
+    """Aggregate CLV stats across settled single bets that have a CLV tag.
+
+    `by_source` splits the same bets by the closing price they were measured
+    against (`clv_source`; bets tagged before the source was recorded fall
+    under "unknown"), `source_mix` is the plain count per source and
+    `by_market_source` the market by source grid. Per-source counts always add
+    up to `n`. The three yardsticks differ (Betfair is before commission, the
+    panel average is soft), so a mixed headline should be read with the mix.
+    """
     tagged = [b for b in p["bets"]
               if b.get("type") != "acca"
               and b.get("clv") is not None
               and b.get("status") in ("won", "lost")]
     if not tagged:
         return {"n": 0, "median_clv": None, "mean_clv": None,
-                "pct_positive": None, "by_market": {}}
+                "pct_positive": None, "by_market": {},
+                "by_source": {}, "source_mix": {}, "by_market_source": {}}
     clvs = np.array([b["clv"] for b in tagged], dtype=float)
     by_market: dict = {}
+    by_source: dict = {}
+    by_market_source: dict = {}
     for b in tagged:
         m = b.get("market", "?")
+        src = b.get("clv_source") or CLV_SOURCE_UNKNOWN
         by_market.setdefault(m, []).append(b["clv"])
+        by_source.setdefault(src, []).append(b["clv"])
+        by_market_source.setdefault(m, {}).setdefault(src, []).append(b["clv"])
     return {
         "n":             int(len(clvs)),
         "median_clv":    float(np.median(clvs)),
@@ -2120,6 +2190,10 @@ def clv_summary(p: dict) -> dict:
                               "mean":   float(np.mean(v)),
                               "pct_pos": float((np.array(v) > 0).mean() * 100)}
                           for m, v in by_market.items()},
+        "by_source":     {s: _clv_stats(v) for s, v in by_source.items()},
+        "source_mix":    {s: len(v) for s, v in by_source.items()},
+        "by_market_source": {m: {s: _clv_stats(v) for s, v in d.items()}
+                             for m, d in by_market_source.items()},
     }
 
 

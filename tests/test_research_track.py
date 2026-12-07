@@ -182,14 +182,19 @@ def test_compute_clv_invalid_returns_none():
 
 
 def test_extract_closing_odds_prefers_pinnacle():
+    # Pinnacle CLOSE (PSCD) wins over the Betfair and average closes, and the
+    # pre-closing PSD / AvgD on the same row are never read.
     df = pd.DataFrame({
         "Date":     pd.to_datetime(["2026-04-20"]),
         "HomeTeam": ["A"],
         "AwayTeam": ["B"],
-        "PSH":      [2.50],
-        "PSD":      [3.40],
-        "PSA":      [2.80],
-        "AvgD":     [3.50],
+        "PSD":      [3.10],
+        "AvgD":     [3.20],
+        "PSCH":     [2.50],
+        "PSCD":     [3.40],
+        "PSCA":     [2.80],
+        "BFECD":    [3.45],
+        "AvgCD":    [3.50],
     })
     assert pf.extract_closing_odds("A", "B", "2026-04-20", "D", df) == 3.40
 
@@ -199,12 +204,15 @@ def test_extract_closing_odds_falls_back_when_pinnacle_missing():
         "Date":     pd.to_datetime(["2026-04-20"]),
         "HomeTeam": ["A"],
         "AwayTeam": ["B"],
-        "PSD":      [np.nan],
-        "AvgD":     [3.55],
-        "B365D":    [3.60],
+        "PSCD":     [np.nan],
+        "BFECD":    [3.55],
+        "AvgCD":    [3.60],
     })
-    # Should pick AvgD before B365D
+    # Betfair close before the average close
     assert pf.extract_closing_odds("A", "B", "2026-04-20", "D", df) == 3.55
+    # and the average close when Betfair is missing too
+    df["BFECD"] = np.nan
+    assert pf.extract_closing_odds("A", "B", "2026-04-20", "D", df) == 3.60
 
 
 def test_extract_closing_odds_returns_none_when_no_match():
@@ -212,7 +220,7 @@ def test_extract_closing_odds_returns_none_when_no_match():
         "Date":     pd.to_datetime(["2026-04-20"]),
         "HomeTeam": ["X"],
         "AwayTeam": ["Y"],
-        "PSD":      [3.40],
+        "PSCD":     [3.40],
     })
     assert pf.extract_closing_odds("A", "B", "2026-04-20", "D", df) is None
 
@@ -222,8 +230,8 @@ def test_extract_closing_odds_skips_invalid_values():
         "Date":     pd.to_datetime(["2026-04-20"]),
         "HomeTeam": ["A"],
         "AwayTeam": ["B"],
-        "PSD":      [1.0],   # invalid (≤ 1.0)
-        "AvgD":     [3.55],
+        "PSCD":     [1.0],   # invalid (≤ 1.0)
+        "AvgCD":    [3.55],
     })
     assert pf.extract_closing_odds("A", "B", "2026-04-20", "D", df) == 3.55
 
@@ -232,18 +240,21 @@ def test_backfill_clv_does_not_mutate_stake_or_status():
     df = pd.DataFrame({
         "Date":     pd.to_datetime(["2026-04-20"]),
         "HomeTeam": ["A"], "AwayTeam": ["B"],
-        "PSD":      [3.50],
+        "PSD":      [3.90],   # pre-closing, must be ignored
+        "PSCD":     [3.50],
     })
+    bet = {
+        "id": "x", "home": "A", "away": "B", "date": "2026-04-20",
+        "market": "D", "selection": "Draw",
+        "model_prob": 0.30, "odds": 4.00, "ev": 0.20, "stake": 200.0,
+        "status": "won", "profit": 600.0,
+        "placed_at": "2026-04-19T10:00:00", "settled_at": "2026-04-20T17:00:00",
+    }
+    before = dict(bet)
     p = {
         "initial_bankroll": 10000.0,
         "bankroll": 9100.0,
-        "bets": [{
-            "id": "x", "home": "A", "away": "B", "date": "2026-04-20",
-            "market": "D", "selection": "Draw",
-            "model_prob": 0.30, "odds": 4.00, "ev": 0.20, "stake": 200.0,
-            "status": "won", "profit": 600.0,
-            "placed_at": "2026-04-19T10:00:00", "settled_at": "2026-04-20T17:00:00",
-        }],
+        "bets": [bet],
         "settings": {},
     }
     n = pf.backfill_clv_for_settled_bets(p, df)
@@ -253,9 +264,14 @@ def test_backfill_clv_does_not_mutate_stake_or_status():
     assert bet["odds"]   == 4.00
     assert bet["status"] == "won"
     assert bet["profit"] == 600.0
-    # New CLV fields added
+    assert p["bankroll"] == 9100.0 and p["initial_bankroll"] == 10000.0
+    # New CLV fields added, measured against the close and labelled
     assert bet["closing_odds"] == 3.50
     assert bet["clv"] == round(4.00 / 3.50 - 1.0, 4)
+    assert bet["clv_source"] == "pinnacle_close"
+    # Nothing else on the bet changed, and exactly three fields were added
+    assert {k: bet[k] for k in before} == before
+    assert set(bet) - set(before) == {"closing_odds", "clv", "clv_source"}
 
 
 # ─────────────────────────────────────────────────────────────────────────────

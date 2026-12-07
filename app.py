@@ -2613,13 +2613,29 @@ def full_predict_v2(home, away, dc_kn_r, dc_draw_r, xgb_m, feat_cols,
 
 
 @st.cache_resource(show_spinner=False)
-def cached_dc_kn(df_hash: str):
-    """Fit and cache Dixon-Coles + K-N diagonal inflation ratings.
-    Separate cache from the main DC fit so Mock Two's model recomputes
-    independently when needed.
-    """
+def _cached_mock_two_dc(df_hash: str, variant: str, decay_weeks: float):
+    """Fit and cache Mock Two's Dixon-Coles layer for one variant."""
     df, _ = cached_data()
-    return compute_dixon_coles_kn_ratings(df)
+    # Looked up at call time, not imported at the top: an app process started
+    # before 22 Nov 2026 holds an older `models` in memory until it restarts,
+    # and should keep running on K-N rather than fail to load this page.
+    import models as _models
+    fit = getattr(_models, "compute_mock_two_dc_ratings", None)
+    if fit is None:
+        return compute_dixon_coles_kn_ratings(df)
+    return fit(df, {"v2_dc_variant": variant, "v2_dc_decay_weeks": decay_weeks})
+
+
+def cached_dc_kn(df_hash: str):
+    """Mock Two's Dixon-Coles layer, as its settings ask for it.
+
+    K-N diagonal inflation by default; the scaled-xG trial when
+    `v2_dc_variant` says so. The variant is part of the cache key, so changing
+    the setting refits on the next rerun. Separate from the main DC fit.
+    """
+    s = pf.load_portfolio_two().get("settings", {})
+    return _cached_mock_two_dc(df_hash, s.get("v2_dc_variant", "kn"),
+                               float(s.get("v2_dc_decay_weeks", 26.0)))
 
 
 @st.cache_resource(show_spinner=False)
@@ -6483,7 +6499,7 @@ def _clv_section(port: dict, df) -> None:
 
     One renderer for Main and Mock Two; Mock Two had a cut-down copy.
     """
-    # ── Sharpness diagnostics: CLV vs Pinnacle close + calibration drift ──
+    # ── Sharpness diagnostics: CLV vs the closing price + calibration drift ──
     # CLV is the strongest forward-looking signal of long-run profitability —
     # ROI is too high-variance on draws to read in <100 bets. CLV stabilises
     # in ~50 bets. Median ≥ +1% on draws is competitive; ≥ +2% is sharp-tier.
@@ -6498,7 +6514,9 @@ def _clv_section(port: dict, df) -> None:
             '<div style="padding:0.9rem 1rem;background:rgba(124,77,255,0.08);'
             'border-left:3px solid #7c4dff;border-radius:6px;font-size:0.84rem;color:#c9d0dc">'
             'No CLV data yet — settled bets will be tagged with closing-line value automatically '
-            'once football-data publishes closing prices (Pinnacle, or the Betfair Exchange this season).</div>',
+            'once football-data publishes closing prices (Pinnacle close, else the Betfair Exchange close, '
+            'else the panel-average close). Betfair prices are before commission and ran about 3% above '
+            'Pinnacle\'s close in 2025-26, so this season\'s figure is a strict yardstick.</div>',
             unsafe_allow_html=True,
         )
     else:
@@ -7007,7 +7025,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
     port = pf.load_portfolio()
     n_settled = pf.auto_settle(port, df)
     # Backfill closing-line value for any settled bets that haven't been tagged.
-    # Reads Pinnacle close (PSH/PSD/PSA) from the football-data CSVs — non-mutating
+    # Reads the closing price (PSC*, else BFEC*, else AvgC*) from the football-data CSVs — non-mutating
     # to bet stakes/profits, only adds `closing_odds` and `clv` fields.
     n_clv_added = pf.backfill_clv_for_settled_bets(port, df)
     if n_settled > 0 or n_clv_added > 0:
@@ -8190,7 +8208,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
     the main portfolio so end-of-season comparison decides what graduates.
     """
     # Fit K-N model (cached) and per-bin variances (cached on backtest)
-    with st.spinner("Fitting research-track model (DC + Karlis-Ntzoufras)…"):
+    with st.spinner("Fitting research-track model…"):
         try:
             dc_kn_r = cached_dc_kn(f"{len(df)}_{df['Date'].max().date()}")
         except Exception as e:
@@ -8232,6 +8250,16 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
         # ── Header: research-track tagline + γ readout ────────────────────────
         gamma_val = dc_kn_r.get("gamma", 0.0)
         gamma_col = "#00e676" if gamma_val > 0.02 else ("#ffd600" if gamma_val > -0.02 else "#ff6fa1")
+        if dc_kn_r.get("model_variant") == "dixon-coles-scaled-xg":
+            _mt_model_blurb = (
+                f'Dixon-Coles on <b>xG rescaled to goals</b>, '
+                f'{dc_kn_r.get("decay_weeks", 26):.0f}-week memory (trial since 22 Nov 2026)')
+        else:
+            _mt_model_blurb = (
+                f'Dixon-Coles <b>+ Karlis-Ntzoufras γ-inflation</b> (γ={gamma_val:+.4f} '
+                f'<span style="color:{gamma_col}">'
+                f'{"⬆ inflating draws" if gamma_val > 0.02 else "⬇ deflating draws" if gamma_val < -0.02 else "≈ near zero"}'
+                f'</span>)')
         st.markdown(
             f'<div style="padding:0.9rem 1.1rem;border-radius:10px;'
             f'background:linear-gradient(135deg,rgba(124,77,255,0.10),rgba(0,229,255,0.04));'
@@ -8239,10 +8267,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
             f'<div style="font-size:0.86rem;letter-spacing:3px;color:#a78bfa;font-weight:700;'
             f'text-transform:uppercase;margin-bottom:0.4rem">🧪  Research-Track Portfolio</div>'
             f'<div style="font-size:0.94rem;color:#e8eaf0;line-height:1.5">'
-            f'Dixon-Coles <b>+ Karlis-Ntzoufras γ-inflation</b> (γ={gamma_val:+.4f} '
-            f'<span style="color:{gamma_col}">'
-            f'{"⬆ inflating draws" if gamma_val > 0.02 else "⬇ deflating draws" if gamma_val < -0.02 else "≈ near zero"}'
-            f'</span>) &nbsp;·&nbsp; '
+            f'{_mt_model_blurb} &nbsp;·&nbsp; '
             f'{_mt_sizing_blurb(port2)}</div>'
             f'<div style="font-size:0.82rem;color:#c9d0dc;margin-top:0.4rem">'
             f'Runs beside Main on the same fixtures. The end-of-season gap in CLV and '
@@ -9679,7 +9704,7 @@ _MKT_LABEL_TO_CODE = {"Home Win": "H", "Draw": "D", "Away Win": "A",
                       "Over 2.5": "over25", "Under 2.5": "under25"}
 
 def _render_backtest_clv_trend(log_df, df, key_prefix: str) -> None:
-    """Rolling CLV-vs-Pinnacle-close for a simulated bet log.
+    """Rolling CLV against the closing price (Pinnacle, else Betfair, else average close) for a simulated bet log.
 
     Answers the question the bankroll chart can't: was the edge consistent
     through the window, or one lucky cluster? Closing odds come from the
@@ -9739,7 +9764,7 @@ def _render_backtest_clv_trend(log_df, df, key_prefix: str) -> None:
     )
     st.plotly_chart(fig, use_container_width=True,
                     config={"displayModeBar": False}, key=f"{key_prefix}_clv_fig")
-    st.caption("CLV = taken odds ÷ Pinnacle closing odds − 1. A consistently "
+    st.caption("CLV = taken odds ÷ closing odds − 1 (Pinnacle close where published, else Betfair Exchange, else panel average). A consistently "
                "positive rolling median is stronger evidence of real edge than "
                "any single-window profit figure.")
 

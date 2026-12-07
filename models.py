@@ -659,6 +659,52 @@ def compute_dixon_coles_kn_ratings(df: pd.DataFrame, decay_weeks: float = 14.0) 
     }
 
 
+def scale_xg_to_goals(df: pd.DataFrame, decay_weeks: float) -> pd.DataFrame:
+    """A copy of `df` with xG rescaled so decay-weighted xG equals real goals.
+
+    The xG the model trains on has run 9 to 17% above goals since 2024-25, so a
+    Dixon-Coles fit on it expects too many goals (too few draws and unders).
+    One global factor, computed only from the rows passed in, with the same
+    weights the fit uses. Research: scripts/research_dc_variants.py and
+    data/diagnostics/model_research_2026-11-22.md.
+    """
+    if "xg_h" not in df.columns or "xg_a" not in df.columns or df.empty:
+        return df
+    out = df.copy()
+    w = np.exp(-(out["Date"].max() - out["Date"]).dt.days / (decay_weeks * 7))
+    goals = float((w * (out["FTHG"].astype(float) + out["FTAG"].astype(float))).sum())
+    xg = float((w * (out["xg_h"] + out["xg_a"])).sum())
+    k = goals / xg if xg > 0 else 1.0
+    out["xg_h"], out["xg_a"] = out["xg_h"] * k, out["xg_a"] * k
+    return out
+
+
+MOCK_TWO_DC_VARIANTS = ("kn", "scaled_xg")
+
+
+def compute_mock_two_dc_ratings(df: pd.DataFrame, settings: dict | None = None) -> dict:
+    """The Dixon-Coles layer Mock Portfolio Two prices from.
+
+    settings["v2_dc_variant"]:
+      "kn"         Karlis-Ntzoufras inflation on raw xG, 14-week decay. What
+                   Mock Two has always run, and the default.
+      "scaled_xg"  plain Dixon-Coles on xG rescaled to goals with a longer
+                   decay (settings["v2_dc_decay_weeks"], default 26). Returned
+                   with gamma 0.0 so `predict_dixon_coles_kn` prices it exactly
+                   as `predict_dixon_coles` would, and no caller has to branch.
+
+    Main never calls this.
+    """
+    settings = settings or {}
+    variant = settings.get("v2_dc_variant", "kn")
+    if variant == "scaled_xg":
+        decay = float(settings.get("v2_dc_decay_weeks", 26.0))
+        ratings = compute_dixon_coles_ratings(scale_xg_to_goals(df, decay), decay_weeks=decay)
+        return {**ratings, "gamma": 0.0, "model_variant": "dixon-coles-scaled-xg",
+                "decay_weeks": decay}
+    return compute_dixon_coles_kn_ratings(df)
+
+
 def predict_dixon_coles_kn(
     home_team: str,
     away_team: str,

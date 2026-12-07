@@ -33,7 +33,7 @@ from data import (  # noqa: E402
 )
 from models import (  # noqa: E402
     compute_dixon_coles_ratings, compute_draw_dc_ratings,
-    compute_dixon_coles_kn_ratings,
+    compute_mock_two_dc_ratings,
     train_xgb, train_draw_xgb,
     backtest_models,
     blend_dc, blend_draw_specialist,
@@ -154,7 +154,11 @@ def main() -> int:
     # Fit models (no streamlit cache available outside runtime)
     dc_r          = compute_dixon_coles_ratings(df)
     dc_draw_r     = compute_draw_dc_ratings(df)
-    dc_kn_r       = compute_dixon_coles_kn_ratings(df)
+    # Mock Two's Dixon-Coles layer follows its own setting (K-N by default,
+    # scaled-xG trial since 22 Nov 2026). Read-only peek at the settings here;
+    # the portfolio itself is loaded after the fits, as before.
+    dc_kn_r       = compute_mock_two_dc_ratings(
+        df, pf.load_portfolio_two().get("settings", {}))
     xgb_m, fcols  = train_xgb(df_features)
     dxgb_m, dfc   = train_draw_xgb(df_features)
     elo_dict      = get_current_elo(df)
@@ -335,11 +339,13 @@ def main() -> int:
     log_event("clv_snapshot", portfolio="main",
               median_clv=main_clv.get("median_clv"),
               pct_positive=main_clv.get("pct_positive"),
-              n=main_clv.get("n"))
+              n=main_clv.get("n"),
+              source_mix=main_clv.get("source_mix"))
     log_event("clv_snapshot", portfolio="mt",
               median_clv=mt_clv.get("median_clv"),
               pct_positive=mt_clv.get("pct_positive"),
-              n=mt_clv.get("n"))
+              n=mt_clv.get("n"),
+              source_mix=mt_clv.get("source_mix"))
     log_event("run_completed")
     print(f"[{datetime.now():%H:%M:%S}] Done.")
     return 0
