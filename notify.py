@@ -74,9 +74,15 @@ def format_event(e: dict) -> dict | None:
     if t == "settled":
         won = e.get("result") == "won"
         return {"title": f"{line}: {'WON' if won else 'lost'} {_money(e.get('profit'))}",
-                "body": f"{mkt} · {match}",
+                "body": f"{mkt} · {match}"
+                        + (" · provisional (ESPN score)" if e.get("source") == "espn" else ""),
                 "tags": "white_check_mark" if won else "x", "priority": 4 if won else 3,
                 "key": f"settled|{e.get('portfolio')}|{match}|{e.get('market')}|{e.get('result')}"}
+    if t == "resettled":
+        return {"title": f"{line}: result corrected, now {str(e.get('result')).upper()} {_money(e.get('profit'))}",
+                "body": f"{mkt} · {match} · ESPN said {e.get('was')}, football-data disagrees",
+                "tags": "warning", "priority": 4,
+                "key": f"resettled|{e.get('portfolio')}|{match}|{e.get('market')}|{e.get('result')}"}
     if t == "bet_cancelled":
         return {"title": f"{line}: bet cancelled", "body": f"{mkt} · {match} · £{float(e.get('stake') or 0):,.0f}",
                 "tags": "wastebasket", "priority": 3,

@@ -25,6 +25,7 @@ from data import (
     add_rolling_features,
     fetch_remaining_season_fixtures,
     fetch_upcoming_fixtures,
+    fetch_espn_results,
     get_current_elo,
     get_current_stats,
     get_current_table,
@@ -6413,6 +6414,16 @@ def _bet_history(port: dict, key: str, title: str) -> None:
             res_html = (f'<span class="bh-result bh-won">✅ WON</span>'
                         if won else
                         f'<span class="bh-result bh-lost">❌ LOST</span>')
+            if b.get("provisional"):
+                res_html += ('<span style="display:block;margin-top:4px;font-size:0.78rem;'
+                             'color:#ffd600" title="Settled from ESPN\'s score. '
+                             'football-data.co.uk confirms or corrects it when it '
+                             'publishes the result.">provisional · ESPN</span>')
+            elif b.get("resettled_from"):
+                res_html += ('<span style="display:block;margin-top:4px;font-size:0.78rem;'
+                             'color:#ff6fa1" title="ESPN and football-data.co.uk '
+                             'disagreed; football-data\'s result was used.">'
+                             f'corrected (was {b["resettled_from"]})</span>')
 
             # P&L chip with strong colour
             pnl_cls = "bh-pnl-pos" if profit_b > 0 else ("bh-pnl-neg" if profit_b < 0 else "bh-pnl-flat")
@@ -11098,8 +11109,27 @@ def _session_auto_bet_run(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
     # block fresh ones via exposure caps)
     _pend_before = {("main", b["id"]) for b in main_port["bets"] if b["status"] == "pending"} | \
                    {("mt", b["id"]) for b in mt_port["bets"] if b["status"] == "pending"}
-    n_settled_main = pf.auto_settle(main_port, df)
-    n_settled_mt   = pf.auto_settle(mt_port, df)
+    # ESPN scores settle a bet provisionally when football-data is late;
+    # football-data confirms or corrects it on a later run.
+    _backup = None
+    _backup_days = pf.backup_result_days([main_port, mt_port], df)
+    if _backup_days:
+        try:
+            _backup = fetch_espn_results(_backup_days)
+        except Exception as e:
+            _log_activity_event("error", stage="backup_results", error=str(e))
+
+    def _corrected(line):
+        def _log(b):
+            _log_activity_event("resettled", portfolio=line,
+                                match=f"{b.get('home', '?')} vs {b.get('away', '?')}",
+                                market=b.get("market"), result=b["status"],
+                                was=b.get("resettled_from"),
+                                profit=b.get("profit") or 0)
+        return _log
+
+    n_settled_main = pf.auto_settle(main_port, df, _backup, _corrected("main"))
+    n_settled_mt   = pf.auto_settle(mt_port, df, _backup, _corrected("mt"))
     # The runner logged settlements; the app-load path settled silently, so a
     # bet settled here never reached the feed (or, now, the phone).
     for _line, _p in (("main", main_port), ("mt", mt_port)):
@@ -11108,7 +11138,8 @@ def _session_auto_bet_run(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                 _log_activity_event("settled", portfolio=_line,
                                     match=f"{b.get('home', '?')} vs {b.get('away', '?')}",
                                     market=b.get("market"), result=b["status"],
-                                    profit=b.get("profit") or 0)
+                                    profit=b.get("profit") or 0,
+                                    source=b.get("settle_source", "football-data"))
     pf.backfill_clv_for_settled_bets(main_port, df)
     pf.backfill_clv_for_settled_bets(mt_port, df)
 

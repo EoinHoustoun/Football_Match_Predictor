@@ -29,7 +29,7 @@ import pandas as pd  # noqa: E402
 
 from data import (  # noqa: E402
     load_data, xg_ok, add_rolling_features, fetch_upcoming_fixtures,
-    get_current_stats, get_current_elo, team_match_counts,
+    fetch_espn_results, get_current_stats, get_current_elo, team_match_counts,
 )
 from models import (  # noqa: E402
     compute_dixon_coles_ratings, compute_draw_dc_ratings,
@@ -185,15 +185,34 @@ def main() -> int:
     # later one landed the same day.
     pend_before = {("main", b["id"]) for b in main_port["bets"] if b["status"] == "pending"} | \
                   {("mt", b["id"]) for b in mt_port["bets"] if b["status"] == "pending"}
-    n_settled_main = pf.auto_settle(main_port, df)
-    n_settled_mt   = pf.auto_settle(mt_port, df)
+    # ESPN scores settle a bet provisionally when football-data is late;
+    # football-data confirms or corrects it on a later run.
+    backup = None
+    backup_days = pf.backup_result_days([main_port, mt_port], df)
+    if backup_days:
+        try:
+            backup = fetch_espn_results(backup_days)
+        except Exception as e:
+            log_event("error", stage="backup_results", error=str(e))
+
+    def _corrected(line):
+        def _log(b):
+            log_event("resettled", portfolio=line,
+                      match=f"{b.get('home','?')} vs {b.get('away','?')}",
+                      market=b.get("market"), result=b["status"],
+                      was=b.get("resettled_from"), profit=b.get("profit") or 0)
+        return _log
+
+    n_settled_main = pf.auto_settle(main_port, df, backup, _corrected("main"))
+    n_settled_mt   = pf.auto_settle(mt_port, df, backup, _corrected("mt"))
     for line, port in (("main", main_port), ("mt", mt_port)):
         for b in port["bets"]:
             if (line, b.get("id")) in pend_before and b["status"] in ("won", "lost"):
                 log_event("settled", portfolio=line,
                           match=f"{b.get('home','?')} vs {b.get('away','?')}",
                           market=b.get("market"), result=b["status"],
-                          profit=b.get("profit") or 0)
+                          profit=b.get("profit") or 0,
+                          source=b.get("settle_source", "football-data"))
 
     # Closing-line value backfill
     pf.backfill_clv_for_settled_bets(main_port, df)

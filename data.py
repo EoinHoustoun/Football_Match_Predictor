@@ -1027,6 +1027,48 @@ def fetch_upcoming_fixtures(lookahead_days: int = 30) -> list[dict]:
     return gameweek
 
 
+def fetch_espn_results(days) -> pd.DataFrame:
+    """Finished Premier League scores from ESPN for the given days.
+
+    A backup results source for settling bets: football-data.co.uk publishes a
+    weekend's scores one to three days late. Only matches ESPN marks as full
+    time are returned (postponed, abandoned or live matches never are), with
+    the same columns `portfolio._check_result` reads: HomeTeam, AwayTeam,
+    Date, FTHG, FTAG, FTR. Date is the UTC kick-off date, the same date the
+    fixture feed stamps on a bet. A day that fails to download is simply
+    missing; the result is then empty rather than an error.
+    """
+    rows = []
+    for day in sorted({pd.Timestamp(d).strftime("%Y%m%d") for d in days}):
+        page = _fetch_json_with_backoff(
+            "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+            f"?dates={day}", timeout=10, retries=2)
+        if not page:
+            continue
+        for event in page.get("events", []):
+            try:
+                comp = event["competitions"][0]
+                status = comp["status"]["type"]
+                if status.get("name") != "STATUS_FULL_TIME" or not status.get("completed"):
+                    continue
+                sides = {c["homeAway"]: c for c in comp["competitors"]}
+                hg, ag = int(sides["home"]["score"]), int(sides["away"]["score"])
+                kickoff = datetime.fromisoformat(event["date"].replace("Z", "+00:00"))
+            except (KeyError, IndexError, TypeError, ValueError):
+                continue
+            rows.append({
+                "HomeTeam": _resolve_team_name(sides["home"]["team"]["displayName"]),
+                "AwayTeam": _resolve_team_name(sides["away"]["team"]["displayName"]),
+                "Date":     pd.Timestamp(kickoff.date()),
+                "FTHG":     hg,
+                "FTAG":     ag,
+                "FTR":      "H" if hg > ag else "A" if ag > hg else "D",
+            })
+    cols = ["HomeTeam", "AwayTeam", "Date", "FTHG", "FTAG", "FTR"]
+    return pd.DataFrame(rows, columns=cols).drop_duplicates(
+        subset=["HomeTeam", "AwayTeam", "Date"])
+
+
 def team_match_counts(df: pd.DataFrame) -> dict[str, int]:
     """How many matches each team has in the loaded dataset, home plus away.
 

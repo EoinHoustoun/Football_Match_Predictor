@@ -402,13 +402,75 @@ def _check_result(home: str, away: str, date_str: str, market: str,
     }.get(market, False)
 
 
-def auto_settle(p: dict, df: pd.DataFrame) -> int:
+def _apply_single_result(p: dict, bet: dict, won: bool) -> None:
+    """Credit a single bet's return (if won) and record status and profit."""
+    if won:
+        ret = round(bet["stake"] * bet["odds"], 2)
+        p["bankroll"] = round(p["bankroll"] + ret, 2)
+        bet["profit"] = round(ret - bet["stake"], 2)
+    else:
+        bet["profit"] = round(-bet["stake"], 2)
+    bet["status"] = "won" if won else "lost"
+
+
+def backup_result_days(ports, df: pd.DataFrame, today=None) -> list:
+    """Match days on which a pending single bet has no football-data result yet.
+
+    Only days strictly before today: a match that kicked off today is left to
+    the next day's runs, so a backup feed never settles a game in progress.
     """
-    Settle all pending bets (singles + accas) against completed results in df.
-    Returns count of newly settled bets.
+    today = pd.Timestamp(today or datetime.now().date()).normalize()
+    have = set(zip(df["HomeTeam"], df["AwayTeam"], pd.to_datetime(df["Date"])))
+    days = set()
+    for p in ports:
+        for bet in p["bets"]:
+            if bet.get("status") != "pending" or bet.get("type") == "acca":
+                continue
+            try:
+                d = pd.Timestamp(bet["date"]).normalize()
+            except (KeyError, ValueError, TypeError):
+                continue
+            if d < today and (bet["home"], bet["away"], d) not in have:
+                days.add(d)
+    return sorted(days)
+
+
+def auto_settle(p: dict, df: pd.DataFrame, backup: pd.DataFrame | None = None,
+                on_correction=None) -> int:
+    """
+    Settle pending bets against completed results in df (football-data, the
+    official source). Returns the count of bets settled or corrected.
+
+    `backup` (ESPN scores, same columns) settles a single bet that df has no
+    row for yet. Such a bet is marked `provisional` with `settle_source`
+    "espn". On a later call where df has the row, the bet is confirmed; if
+    the two sources disagree it is re-settled on football-data's result, the
+    bankroll is corrected, `resettled_from` records the old status, and
+    `on_correction(bet)` is called so the caller can log it.
     """
     count = 0
     for bet in p["bets"]:
+        if bet.get("provisional") and bet["status"] in ("won", "lost"):
+            official = _check_result(bet["home"], bet["away"], bet["date"],
+                                     bet["market"], df)
+            if official is None:
+                continue
+            if official != (bet["status"] == "won"):
+                old = bet["status"]
+                if old == "won":   # take back the return credited earlier
+                    p["bankroll"] = round(
+                        p["bankroll"] - round(bet["stake"] * bet["odds"], 2), 2)
+                _apply_single_result(p, bet, official)
+                bet["resettled_from"] = old
+                bet["resettled_at"] = datetime.now().isoformat()
+                count += 1
+                if on_correction is not None:
+                    on_correction(bet)
+            bet["provisional"] = False
+            bet["settle_source"] = "football-data"
+            bet["confirmed_at"] = datetime.now().isoformat()
+            continue
+
         if bet["status"] != "pending":
             continue
 
@@ -431,15 +493,19 @@ def auto_settle(p: dict, df: pd.DataFrame) -> int:
             # Single bet
             result = _check_result(bet["home"], bet["away"], bet["date"],
                                    bet["market"], df)
+            source = "football-data"
+            if result is None and backup is not None and len(backup):
+                result = _check_result(bet["home"], bet["away"], bet["date"],
+                                       bet["market"], backup)
+                source = "espn"
             if result is None:
                 continue
-            all_won = result
-            if all_won:
-                ret    = round(bet["stake"] * bet["odds"], 2)
-                profit = round(ret - bet["stake"], 2)
-                p["bankroll"] = round(p["bankroll"] + ret, 2)
-            else:
-                profit = round(-bet["stake"], 2)
+            _apply_single_result(p, bet, result)
+            bet["settle_source"] = source
+            bet["provisional"] = source != "football-data"
+            bet["settled_at"] = datetime.now().isoformat()
+            count += 1
+            continue
 
         bet["status"]      = "won" if all_won else "lost"
         bet["profit"]      = profit
