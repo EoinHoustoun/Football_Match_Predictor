@@ -7033,14 +7033,9 @@ def _market_grid_html(home, away, p_h, p_d, p_a, p_o25, api_odds) -> str:
 
 def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc, teams, elo_dict):
     # ── Auto-settle pending bets ─────────────────────────────────────────
-    port = pf.load_portfolio()
-    n_settled = pf.auto_settle(port, df)
-    # Backfill closing-line value for any settled bets that haven't been tagged.
-    # Reads the closing price (PSC*, else BFEC*, else AvgC*) from the football-data CSVs — non-mutating
-    # to bet stakes/profits, only adds `closing_odds` and `clv` fields.
-    n_clv_added = pf.backfill_clv_for_settled_bets(port, df)
-    if n_settled > 0 or n_clv_added > 0:
-        pf.save_portfolio(port)
+    # Settle and back-fill closing-line value (adds `closing_odds` / `clv` only);
+    # saved only if something changed, and only under the auto-bet lock.
+    port, n_settled = pf.settle_and_save(df, "main")
 
     stats    = pf.portfolio_stats(port)
     settings = port["settings"]
@@ -8230,19 +8225,12 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
         except Exception:
             bin_vars = {}
 
-    # Load both portfolios for comparison
-    main_port = pf.load_portfolio()
-    port2     = pf.load_portfolio_two()
-
-    # Auto-settle Mock Two against same df (main is settled in tab_portfolio)
-    n_settled2 = pf.auto_settle(port2, df)
-    n_clv2     = pf.backfill_clv_for_settled_bets(port2, df)
-    if n_settled2 > 0 or n_clv2 > 0:
-        pf.save_portfolio_two(port2)
-    # Make sure main is up-to-date too (so the comparison numbers match)
-    pf.auto_settle(main_port, df)
-    pf.backfill_clv_for_settled_bets(main_port, df)
-    pf.save_portfolio(main_port)
+    # Load, settle and back-fill CLV for both lines so the comparison numbers
+    # match. Each file is saved only when something changed, and only under the
+    # auto-bet lock (this used to rewrite Main's file on every load, outside the
+    # lock, which could overwrite a runner pass and forced a matchday recompute).
+    port2, _     = pf.settle_and_save(df, "two")
+    main_port, _ = pf.settle_and_save(df, "main")
 
     settings = port2["settings"]
     api_key  = pf.resolve_odds_api_key(main_port.get("settings", {}).get("odds_api_key", ""))

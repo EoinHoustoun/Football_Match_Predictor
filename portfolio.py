@@ -2476,6 +2476,27 @@ _MOCK2_DEFAULT: dict = {
 }
 
 
+def settle_and_save(df: pd.DataFrame, line: str = "main") -> tuple[dict, int]:
+    """Load one portfolio, settle it and back-fill CLV, and save ONLY if that
+    changed something, and only while holding `autobet_lock`.
+
+    A page that loads, settles and saves a portfolio outside the lock can
+    overwrite a runner pass that placed or settled bets in between. When the
+    lock is held elsewhere the settled copy is returned for display and
+    nothing is written (the lock holder settles the same bets itself).
+    Returns (portfolio, number of bets settled or corrected now).
+    """
+    load = load_portfolio if line == "main" else load_portfolio_two
+    save = save_portfolio if line == "main" else save_portfolio_two
+    with autobet_lock() as got:
+        p = load()                       # fresh read, inside the lock
+        n_settled = auto_settle(p, df)
+        changed = n_settled + backfill_clv_for_settled_bets(p, df)
+        if got and changed > 0:
+            save(p)
+    return p, n_settled
+
+
 def load_portfolio_two() -> dict:
     """Load Mock Portfolio Two state, back-filling missing settings."""
     if MOCK2_PORTFOLIO_FILE.exists():
