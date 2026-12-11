@@ -381,12 +381,28 @@ def main_locked() -> int:
         return main()
 
 
-if __name__ == "__main__":
+def daily_fpl_snapshot() -> None:
+    """Once per UTC day, save FPL availability flags (fpl_snapshot.py). Runs
+    after the betting pass, outside the lock; never raises, never blocks a bet."""
     try:
-        sys.exit(main_locked())
-    except SystemExit:
-        raise
+        import fpl_snapshot
+        r = fpl_snapshot.take_daily_snapshot()
+        if r.get("status") == "saved":
+            log_event("fpl_snapshot", players=r.get("players"), flagged=r.get("flagged"))
+        elif r.get("status") == "error":
+            log_event("warning", stage="fpl_snapshot", message=r.get("error"))
+    except Exception as e:
+        log_event("warning", stage="fpl_snapshot", message=str(e))
+
+
+if __name__ == "__main__":
+    code = 1
+    try:
+        code = main_locked()
+    except SystemExit as e:
+        code = e.code if isinstance(e.code, int) else 1
     except Exception as e:
         log_event("fatal", error=str(e), trace=traceback.format_exc())
         print(f"FATAL: {e}", file=sys.stderr)
-        sys.exit(1)
+    daily_fpl_snapshot()
+    sys.exit(code)

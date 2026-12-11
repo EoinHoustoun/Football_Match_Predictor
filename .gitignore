@@ -53,3 +53,6 @@ data/notify_sent.json
 
 # FotMob match-detail cache (xG fallback)
 data/fotmob/
+
+# FPL availability snapshots (official FPL data, personal use only)
+data/fpl_snapshots/
