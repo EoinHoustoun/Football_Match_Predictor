@@ -250,6 +250,77 @@ def _placebo(b: pd.DataFrame) -> np.ndarray:
     return np.random.default_rng(2026).random(len(b)) >= 0.5
 
 
+# ── fotmob_shot_quality: walk-forward logistic stack (pre-registered 11 Dec) ─
+FOTMOB_MIN_TRAIN = 100          # earlier matches with features before a refit counts
+FOTMOB_L2 = 10.0                # ridge on the standardized feature weights only
+
+
+def _logit(p):
+    p = np.clip(np.asarray(p, float), 1e-4, 1 - 1e-4)
+    return np.log(p / (1 - p))
+
+
+def _fit_stack(z: np.ndarray, X: np.ndarray, y: np.ndarray, lam: float) -> np.ndarray:
+    """logit(p) = a + b*z + c'X; L2 penalty lam on c only (X standardized)."""
+    from scipy.optimize import minimize
+    A = np.column_stack([np.ones(len(z)), z, X])
+    pen = np.r_[0.0, 0.0, np.full(X.shape[1], lam)]
+
+    def f(w):
+        eta = A @ w
+        ll = np.sum(np.logaddexp(0, eta) - y * eta) + 0.5 * np.sum(pen * w * w)
+        g = A.T @ (1 / (1 + np.exp(-eta)) - y) + pen * w
+        return ll, g
+    w0 = np.r_[0.0, 1.0, np.zeros(X.shape[1])]
+    return minimize(f, w0, jac=True, method="L-BFGS-B").x
+
+
+_FOTMOB_CACHE: dict = {}
+
+
+def fotmob_stack_preds() -> dict:
+    """(Date, Home, Away) -> stacked draw prob, for every layer match that has
+    FotMob features and >= FOTMOB_MIN_TRAIN earlier featured matches. Refit
+    once per gameweek block on matches strictly before the block's first day;
+    the standardisation is fitted on that training set too. Every other match
+    is absent here and keeps fin_d."""
+    if "preds" in _FOTMOB_CACHE:
+        return _FOTMOB_CACHE["preds"]
+    import research_fotmob_shots as S
+    if not S.OUT.exists():
+        S.build()
+    # both pickles are written by our own research scripts on this machine
+    feats = pickle.loads(S.OUT.read_bytes())
+    done = pickle.loads(W.LAYERS.read_bytes())
+    lay = pd.DataFrame([r for rows in done.values() for r in rows])
+    j = lay.merge(feats, on=["Date", "Home", "Away"], how="inner")
+    j = j[j["has_feat"]].sort_values("Date").reset_index(drop=True)
+    j["y"] = (j["FTR"] == "D").astype(float)
+    cols = S.STACK_FEATURES
+    out = {}
+    for block in W.gameweek_blocks(list(j["Date"].unique())):
+        tr = j[j["Date"] < block[0]]
+        te = j[j["Date"].isin(block)]
+        if len(tr) < FOTMOB_MIN_TRAIN:
+            continue
+        mu, sd = tr[cols].mean(), tr[cols].std().replace(0, 1)
+        w = _fit_stack(_logit(tr["fin_d"]), ((tr[cols] - mu) / sd).to_numpy(float),
+                       tr["y"].to_numpy(float), FOTMOB_L2)
+        eta = (w[0] + w[1] * _logit(te["fin_d"])
+               + ((te[cols] - mu) / sd).to_numpy(float) @ w[2:])
+        for k, p in zip(zip(te["Date"], te["Home"], te["Away"]), 1 / (1 + np.exp(-eta))):
+            out[k] = float(p)
+    _FOTMOB_CACHE["preds"] = out
+    return out
+
+
+def _fotmob_shot_quality(lay: pd.DataFrame) -> np.ndarray:
+    preds = fotmob_stack_preds()
+    base = lay["fin_d"].to_numpy(float)
+    return np.array([preds.get(k, b) for k, b in
+                     zip(zip(lay["Date"], lay["Home"], lay["Away"]), base)])
+
+
 CHALLENGERS: dict[str, Challenger] = {c.name: c for c in [
     Challenger("placebo_random_half", "gate",
                "Dropping a random half of the bets changes nothing real.",
@@ -276,6 +347,19 @@ CHALLENGERS: dict[str, Challenger] = {c.name: c for c in [
                "edge for the model, not just the best soft price.",
                "May 2026 WF: detect at Pinnacle gave the cleanest CLV",
                lambda b: _sharp_agrees(b)),
+    Challenger("fotmob_shot_quality", "prob",
+               "Team shot quality from earlier FotMob matches adds draw information "
+               "the model lacks. Pre-registered spec: logit(p_d) = a + b*logit(fin_d) "
+               "+ c'x, x = [tot_op_xg (expected total open-play xG), op_gap (|open-play "
+               "xG difference gap|), xgps_asym (|net npxG-per-shot gap|), tot_bc "
+               "(expected total big chances), sp_share (mean set-piece share of npxG)], "
+               "each team EW over its earlier PL matches (half-life 5, min 3), x "
+               "standardized on the training set, L2 10 on c only; refit per gameweek "
+               "block on featured matches strictly before it; matches without "
+               "features or with < 100 featured training matches keep fin_d. "
+               "No market input.",
+               "FotMob shotmap cache (2025-26 + 2026-27 to 29 Nov), 11 Dec 2026",
+               _fotmob_shot_quality),
 ]}
 
 

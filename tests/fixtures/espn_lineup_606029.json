@@ -1,0 +1,791 @@
+{
+ "event_id": "606029",
+ "date": "2021-08-13T19:00Z",
+ "season": "2021-22 English Premier League",
+ "status": "STATUS_FULL_TIME",
+ "competitors": [
+  {
+   "homeAway": "home",
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "score": "2"
+  },
+  {
+   "homeAway": "away",
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "score": "0"
+  }
+ ],
+ "rosters": [
+  {
+   "homeAway": "home",
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "formation": "3-5-2",
+   "roster": [
+    {
+     "athlete": {
+      "id": "196176",
+      "displayName": "David Raya"
+     },
+     "position": {
+      "name": "Goalkeeper",
+      "abbreviation": "G"
+     },
+     "starter": true,
+     "jersey": "1",
+     "formationPlace": "1",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "135579",
+      "displayName": "Pontus Jansson"
+     },
+     "position": {
+      "name": "Center Defender",
+      "abbreviation": "CD"
+     },
+     "starter": true,
+     "jersey": "18",
+     "formationPlace": "5",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "241093",
+      "displayName": "Ethan Pinnock"
+     },
+     "position": {
+      "name": "Center Left Defender",
+      "abbreviation": "CD-L"
+     },
+     "starter": true,
+     "jersey": "5",
+     "formationPlace": "4",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": false,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "22'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "206173",
+      "displayName": "Kristoffer Ajer"
+     },
+     "position": {
+      "name": "Center Right Defender",
+      "abbreviation": "CD-R"
+     },
+     "starter": true,
+     "jersey": "20",
+     "formationPlace": "6",
+     "subbedIn": false,
+     "subbedOut": true,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "71'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "225564",
+      "displayName": "Vitaly Janelt"
+     },
+     "position": {
+      "name": "Center Left Midfielder",
+      "abbreviation": "CM-L"
+     },
+     "starter": true,
+     "jersey": "27",
+     "formationPlace": "8",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "258491",
+      "displayName": "Frank Onyeka"
+     },
+     "position": {
+      "name": "Center Right Midfielder",
+      "abbreviation": "CM-R"
+     },
+     "starter": true,
+     "jersey": "15",
+     "formationPlace": "7",
+     "subbedIn": false,
+     "subbedOut": true,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "80'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "178077",
+      "displayName": "Christian N\u00f8rgaard"
+     },
+     "position": {
+      "name": "Attacking Midfielder",
+      "abbreviation": "AM"
+     },
+     "starter": true,
+     "jersey": "6",
+     "formationPlace": "11",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": false,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "73'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "206761",
+      "displayName": "Rico Henry"
+     },
+     "position": {
+      "name": "Left Midfielder",
+      "abbreviation": "LM"
+     },
+     "starter": true,
+     "jersey": "3",
+     "formationPlace": "3",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "226140",
+      "displayName": "Sergi Can\u00f3s"
+     },
+     "position": {
+      "name": "Right Midfielder",
+      "abbreviation": "RM"
+     },
+     "starter": true,
+     "jersey": "7",
+     "formationPlace": "2",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": false,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "22'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "180639",
+      "displayName": "Ivan Toney"
+     },
+     "position": {
+      "name": "Center Left Forward",
+      "abbreviation": "CF-L"
+     },
+     "starter": true,
+     "jersey": "17",
+     "formationPlace": "9",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "271170",
+      "displayName": "Bryan Mbeumo"
+     },
+     "position": {
+      "name": "Center Right Forward",
+      "abbreviation": "CF-R"
+     },
+     "starter": true,
+     "jersey": "19",
+     "formationPlace": "10",
+     "subbedIn": false,
+     "subbedOut": true,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "86'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "223588",
+      "displayName": "Charlie Goode"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "4",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "224077",
+      "displayName": "Yoane Wissa"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "11",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "290401",
+      "displayName": "Mads Bidstrup"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "28",
+     "formationPlace": "0",
+     "subbedIn": true,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "80'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "286540",
+      "displayName": "Patrik Gunnarsson"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "13",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "235519",
+      "displayName": "Saman Ghoddos"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "14",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "249172",
+      "displayName": "Mads Roerslev"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "30",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "273296",
+      "displayName": "Halil Dervisoglu"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "21",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "239004",
+      "displayName": "Mads Bech S\u00f8rensen"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "29",
+     "formationPlace": "0",
+     "subbedIn": true,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "71'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "243443",
+      "displayName": "Marcus Forss"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "9",
+     "formationPlace": "0",
+     "subbedIn": true,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "86'"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "homeAway": "away",
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "formation": "4-2-3-1",
+   "roster": [
+    {
+     "athlete": {
+      "id": "153765",
+      "displayName": "Bernd Leno"
+     },
+     "position": {
+      "name": "Goalkeeper",
+      "abbreviation": "G"
+     },
+     "starter": true,
+     "jersey": "1",
+     "formationPlace": "1",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "169219",
+      "displayName": "Pablo Mar\u00ed"
+     },
+     "position": {
+      "name": "Center Left Defender",
+      "abbreviation": "CD-L"
+     },
+     "starter": true,
+     "jersey": "22",
+     "formationPlace": "6",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "241077",
+      "displayName": "Ben White"
+     },
+     "position": {
+      "name": "Center Right Defender",
+      "abbreviation": "CD-R"
+     },
+     "starter": true,
+     "jersey": "4",
+     "formationPlace": "5",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "214794",
+      "displayName": "Kieran Tierney"
+     },
+     "position": {
+      "name": "Left Back",
+      "abbreviation": "LB"
+     },
+     "starter": true,
+     "jersey": "3",
+     "formationPlace": "3",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "176266",
+      "displayName": "Calum Chambers"
+     },
+     "position": {
+      "name": "Right Back",
+      "abbreviation": "RB"
+     },
+     "starter": true,
+     "jersey": "21",
+     "formationPlace": "2",
+     "subbedIn": false,
+     "subbedOut": true,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "81'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "266697",
+      "displayName": "Emile Smith Rowe"
+     },
+     "position": {
+      "name": "Attacking Midfielder",
+      "abbreviation": "AM"
+     },
+     "starter": true,
+     "jersey": "10",
+     "formationPlace": "10",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "149981",
+      "displayName": "Granit Xhaka"
+     },
+     "position": {
+      "name": "Left Midfielder",
+      "abbreviation": "LM"
+     },
+     "starter": true,
+     "jersey": "34",
+     "formationPlace": "4",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "268239",
+      "displayName": "Albert Sambi Lokonga"
+     },
+     "position": {
+      "name": "Right Midfielder",
+      "abbreviation": "RM"
+     },
+     "starter": true,
+     "jersey": "23",
+     "formationPlace": "8",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "282643",
+      "displayName": "Folarin Balogun"
+     },
+     "position": {
+      "name": "Forward",
+      "abbreviation": "F"
+     },
+     "starter": true,
+     "jersey": "26",
+     "formationPlace": "9",
+     "subbedIn": false,
+     "subbedOut": true,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "59'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "269844",
+      "displayName": "Gabriel Martinelli"
+     },
+     "position": {
+      "name": "Attacking Midfielder Left",
+      "abbreviation": "AM-L"
+     },
+     "starter": true,
+     "jersey": "35",
+     "formationPlace": "11",
+     "subbedIn": false,
+     "subbedOut": true,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "71'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "210397",
+      "displayName": "Nicolas P\u00e9p\u00e9"
+     },
+     "position": {
+      "name": "Attacking Midfielder Right",
+      "abbreviation": "AM-R"
+     },
+     "starter": true,
+     "jersey": "19",
+     "formationPlace": "7",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "218188",
+      "displayName": "Rob Holding"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "16",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "227794",
+      "displayName": "Reiss Nelson"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "24",
+     "formationPlace": "0",
+     "subbedIn": true,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "71'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "129722",
+      "displayName": "C\u00e9dric"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "17",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "282646",
+      "displayName": "Karl Hein"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "49",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "280555",
+      "displayName": "Bukayo Saka"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "7",
+     "formationPlace": "0",
+     "subbedIn": true,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "59'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "214402",
+      "displayName": "Ainsley Maitland-Niles"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "15",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "183896",
+      "displayName": "Mohamed Elneny"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "25",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    },
+    {
+     "athlete": {
+      "id": "288901",
+      "displayName": "Nuno Tavares"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "20",
+     "formationPlace": "0",
+     "subbedIn": true,
+     "subbedOut": false,
+     "plays": [
+      {
+       "substitution": true,
+       "redCard": false,
+       "yellowCard": false,
+       "clock": "81'"
+      }
+     ]
+    },
+    {
+     "athlete": {
+      "id": "178978",
+      "displayName": "H\u00e9ctor Beller\u00edn"
+     },
+     "position": {
+      "name": "Substitute",
+      "abbreviation": "SUB"
+     },
+     "starter": false,
+     "jersey": "2",
+     "formationPlace": "0",
+     "subbedIn": false,
+     "subbedOut": false,
+     "plays": []
+    }
+   ]
+  }
+ ]
+}
