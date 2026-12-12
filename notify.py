@@ -19,13 +19,19 @@ import hashlib
 import json
 import os
 import secrets
+import ssl
+import sys
 import time
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
+import preview
+
 ROOT = Path(__file__).resolve().parent
-CONFIG = ROOT / "data" / "notify.json"
-SENT = ROOT / "data" / "notify_sent.json"
+CONFIG = ROOT / preview.DATA_DIR / "notify.json"
+SENT = ROOT / preview.DATA_DIR / "notify_sent.json"
+ACTIVITY = ROOT / preview.DATA_DIR / "activity.log"
 ERROR_COOLDOWN_S = 6 * 3600
 _MARKETS = {"H": "Home win", "D": "Draw", "A": "Away win",
             "over25": "Over 2.5", "under25": "Under 2.5"}
@@ -112,6 +118,33 @@ def _load_sent() -> list:
         return []
 
 
+def _ssl_context() -> ssl.SSLContext:
+    """Full certificate checking, with certifi's CA list. The runner's framework
+    Python 3.9 has no CA file, so its default check fails for every site and no
+    runner alert got out between 25 Sep and 12 Dec 2026."""
+    try:
+        import certifi
+    except ImportError:
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
+
+
+def _log_failure(cfg: dict, msg: dict, reason: str) -> None:
+    """Say that an alert was lost: an `error` in the activity log, which turns the
+    Home status pill red, and a line on stderr. Written directly, not through a
+    log_event that would try to notify again. The topic is secret: never log it."""
+    reason = reason.replace(str(cfg.get("topic") or "\0"), "<topic>")
+    print(f"NOTIFY FAILED: {msg.get('title')}: {reason}", file=sys.stderr, flush=True)
+    try:
+        with ACTIVITY.open("a") as f:
+            f.write(json.dumps({
+                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "type": "error", "stage": "notify", "error": reason,
+                "alert": msg.get("title")}) + "\n")
+    except OSError:
+        pass
+
+
 def _post(cfg: dict, msg: dict) -> bool:
     url = f"{cfg['server'].rstrip('/')}/{cfg['topic']}"
     req = urllib.request.Request(url, data=msg["body"].encode("utf-8"), method="POST", headers={
@@ -119,12 +152,16 @@ def _post(cfg: dict, msg: dict) -> bool:
         "Tags": msg["tags"], "Priority": str(msg["priority"]),
         "Click": cfg.get("click", ""),
     })
-    with urllib.request.urlopen(req, timeout=4) as r:
+    with urllib.request.urlopen(req, timeout=4, context=_ssl_context()) as r:
         return 200 <= r.status < 300
 
 
 def notify_event(e: dict, sender=None) -> bool:
-    """Send one event if it matters and has not been sent. Never raises."""
+    """Send one event if it matters and has not been sent. Never raises. A
+    failed send is logged and not marked as sent, but nothing resends it."""
+    if preview.ACTIVE:
+        return False
+    cfg, msg = {}, None
     try:
         # Never buzz the phone from the test suite; tests inject a sender.
         if sender is None and os.environ.get("PYTEST_CURRENT_TEST"):
@@ -146,18 +183,27 @@ def notify_event(e: dict, sender=None) -> bool:
             tmp = SENT.with_suffix(".tmp")
             tmp.write_text(json.dumps(sent))
             tmp.replace(SENT)
+        else:
+            _log_failure(cfg, msg, "the server did not accept it")
         return bool(ok)
-    except Exception:
+    except Exception as err:
+        _log_failure(cfg, msg or {"title": e.get("type")}, repr(err))
         return False
 
 
 def send_test(sender=None) -> bool:
     """A hello message, to check the phone subscription works."""
+    if preview.ACTIVE:
+        return False
     cfg = load_config(create=True)
+    msg = {"title": "F Pred notifications are on",
+           "body": "You'll get a buzz when a bet is placed or settles, and if a run fails.",
+           "tags": "soccer", "priority": 3, "key": f"test|{time.time()}"}
     try:
-        return bool((sender or _post)(cfg, {
-            "title": "F Pred notifications are on",
-            "body": "You'll get a buzz when a bet is placed or settles, and if a run fails.",
-            "tags": "soccer", "priority": 3, "key": f"test|{time.time()}"}))
-    except Exception:
+        ok = bool((sender or _post)(cfg, msg))
+        if not ok:
+            _log_failure(cfg, msg, "the server did not accept it")
+        return ok
+    except Exception as err:
+        _log_failure(cfg, msg, repr(err))
         return False

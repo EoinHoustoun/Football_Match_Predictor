@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import portfolio as pf
+import preview
 
 SEASONS_DIR = pf.DATA_DIR / "seasons"
 
@@ -88,6 +89,11 @@ def _summarise(p: dict) -> dict:
     }
 
 
+def _refuse_in_preview() -> None:
+    if preview.ACTIVE:
+        raise ArchiveError("Preview mode is read-only: seasons cannot be archived or reset.")
+
+
 # ── Archiving ─────────────────────────────────────────────────────────────────
 
 def _snapshot(live_file: Path, dest: Path, loaded: dict) -> None:
@@ -110,6 +116,7 @@ def archive_season(season: str, *, overwrite: bool = False) -> dict:
     Returns the manifest. Refuses to clobber an existing archive unless
     `overwrite=True`.
     """
+    _refuse_in_preview()
     dest = _season_dir(season)
     if is_archived(season) and not overwrite:
         raise ArchiveError(
@@ -260,6 +267,7 @@ def all_time_portfolio(archived: list[tuple[str, dict]],
 
 def _backup(live_file: Path, tag: str) -> Path:
     """Timestamped backup beside the live file, per the portfolio-safety rule."""
+    _refuse_in_preview()
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     dest = live_file.parent / f"{live_file.stem}.backup.{ts}.{tag}.json"
     if live_file.exists():
@@ -297,6 +305,7 @@ def set_opening_bankroll(
     or pending, because moving the opening figure under a live book would
     silently rewrite every P&L and ROI number derived from it.
     """
+    _refuse_in_preview()
     targets = [(name, amount) for name, amount in
                (("main", main), ("mock_two", mock_two)) if amount is not None]
     if not targets:
@@ -351,6 +360,7 @@ def reset_for_new_season(
     validated gate survive), with `main_settings` / `two_settings` applied on
     top. Returns the backup paths and the two fresh portfolios.
     """
+    _refuse_in_preview()
     if not is_archived(closing_season):
         raise ArchiveError(
             f"Refusing to reset: {closing_season} is not archived. "

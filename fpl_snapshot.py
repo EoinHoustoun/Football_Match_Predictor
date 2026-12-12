@@ -6,13 +6,15 @@ chance of playing and news timestamp from the official FPL API to
 data/fpl_snapshots/fpl_availability_YYYY-MM-DD.csv. These files are for a
 future, forward-validated availability feature; nothing reads them yet.
 
-Standard library only (the runner uses the framework Python 3.9). Never raises.
+Standard library plus certifi's CA list: the runner's framework Python 3.9 has no
+CA file of its own, so its default HTTPS check fails for every site. Never raises.
 """
 from __future__ import annotations
 
 import csv
 import gzip
 import json
+import ssl
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,10 +38,19 @@ def rows_from_bootstrap(data: dict, snapshot_utc: str) -> list[list]:
             for e in data.get("elements", [])]
 
 
+def _ssl_context() -> ssl.SSLContext:
+    """Full certificate checking, with certifi's CA list (installed with requests)."""
+    try:
+        import certifi
+    except ImportError:
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
+
+
 def _fetch(timeout: int) -> dict:
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0",
                                                "Accept-Encoding": "gzip"})
-    raw = urllib.request.urlopen(req, timeout=timeout).read()
+    raw = urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()).read()
     if raw[:2] == b"\x1f\x8b":
         raw = gzip.decompress(raw)
     return json.loads(raw)

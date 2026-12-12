@@ -42,3 +42,26 @@ def test_never_raises_on_network_error(tmp_path):
 def test_empty_response_is_an_error(tmp_path):
     r = S.take_daily_snapshot(tmp_path, NOW, lambda t: {"elements": []})
     assert r["status"] == "error"
+
+
+def test_fetch_verifies_certificates_with_certifi(monkeypatch, tmp_path):
+    """The launchd runner's Python 3.9 points at a CA file that does not exist
+    (12 Dec 2026: CERTIFICATE_VERIFY_FAILED), so _fetch must bring its own list."""
+    import io
+    import json
+    import ssl
+
+    monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "missing.pem"))
+    monkeypatch.setenv("SSL_CERT_DIR", str(tmp_path / "missing"))
+    assert ssl.create_default_context().get_ca_certs() == []   # the runner's situation
+    seen = {}
+
+    def urlopen(req, timeout, context=None):
+        seen["context"] = context
+        return io.BytesIO(json.dumps(BOOT).encode())
+
+    monkeypatch.setattr(S.urllib.request, "urlopen", urlopen)
+    assert S._fetch(5) == BOOT
+    ctx = seen["context"]
+    assert len(ctx.get_ca_certs()) > 50
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname

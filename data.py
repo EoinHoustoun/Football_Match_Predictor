@@ -14,7 +14,9 @@ import pandas as pd
 from statistics import median
 import requests
 
-DATA_DIR = Path("data")
+import preview
+
+DATA_DIR = preview.DATA_DIR
 
 _FIRST_SEASON_START = 2021   # earliest season in the dataset (2021-22)
 
@@ -511,7 +513,7 @@ def load_data() -> pd.DataFrame:
         path  = DATA_DIR / fname
 
         # Always re-download live seasons
-        if season in _LIVE_SEASONS and path.exists():
+        if season in _LIVE_SEASONS and path.exists() and not preview.ACTIVE:
             path.unlink()
 
         if not path.exists():

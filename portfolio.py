@@ -15,7 +15,9 @@ import numpy as np
 import pandas as pd
 import requests
 
-DATA_DIR = Path("data")
+import preview
+
+DATA_DIR = preview.DATA_DIR
 PORTFOLIO_FILE = DATA_DIR / "portfolio.json"
 _LIVE_ODDS_CACHE = DATA_DIR / "live_odds_cache.json"
 _API_USAGE_FILE  = DATA_DIR / "odds_api_usage.json"
@@ -26,6 +28,8 @@ def resolve_odds_api_key(settings_key: str = "") -> str:
     """The Odds API key, preferring the ODDS_API_KEY environment variable over
     the plaintext settings value so the key can be kept out of portfolio.json.
     """
+    if preview.ACTIVE:
+        return "preview"      # no real key; fetch_live_odds serves the copied cache
     return os.environ.get("ODDS_API_KEY", "").strip() or (settings_key or "").strip()
 
 # ── API usage tracking (free tier = 500 req/month) ───────────────────────────
@@ -44,6 +48,8 @@ def _load_api_usage() -> dict:
 
 
 def _save_api_usage(usage: dict):
+    if preview.ACTIVE:
+        return
     try:
         DATA_DIR.mkdir(exist_ok=True)
         _API_USAGE_FILE.write_text(json.dumps(usage))
@@ -53,6 +59,8 @@ def _save_api_usage(usage: dict):
 
 def _record_api_call() -> bool:
     """Record an API call. Returns True if under cap, False if blocked."""
+    if preview.ACTIVE:
+        return False
     usage = _load_api_usage()
     current_month = datetime.now().strftime("%Y-%m")
     if usage.get("month") != current_month:
@@ -135,6 +143,8 @@ def load_portfolio() -> dict:
 
 
 def save_portfolio(p: dict) -> None:
+    if preview.ACTIVE:
+        return
     DATA_DIR.mkdir(exist_ok=True)
     PORTFOLIO_FILE.write_text(json.dumps(p, indent=2, default=str))
 
@@ -218,7 +228,11 @@ def autobet_lock():
     save their own copy and the later save silently discards the other's bets.
     Yields True when this run holds the lock, False when another run does; the
     caller should then skip. The OS drops the lock if the process dies.
+    Preview mode never gets the lock, so no run can start.
     """
+    if preview.ACTIVE:
+        yield False
+        return
     import fcntl
     Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
     handle = open(Path(DATA_DIR) / "autobet.lock", "a")
@@ -448,6 +462,8 @@ def auto_settle(p: dict, df: pd.DataFrame, backup: pd.DataFrame | None = None,
     bankroll is corrected, `resettled_from` records the old status, and
     `on_correction(bet)` is called so the caller can log it.
     """
+    if preview.ACTIVE:
+        return 0
     count = 0
     for bet in p["bets"]:
         if bet.get("provisional") and bet["status"] in ("won", "lost"):
@@ -603,7 +619,7 @@ def portfolio_stats(p: dict) -> dict:
         "bankroll":    p["bankroll"],
         "initial":     p["initial_bankroll"],
         "profit":      round(profit, 2),
-        "roi":         round(profit / staked * 100, 2) if staked > 0 else 0.0,
+        "roi":         round(profit / staked * 100, 4) if staked > 0 else 0.0,
         "n_settled":   len(settled),
         "n_pending":   len(pending),
         "win_rate":    round(len(won) / len(settled) * 100, 1) if settled else 0.0,
@@ -1908,7 +1924,7 @@ def fetch_live_odds(api_key: str) -> dict:
 
     if _LIVE_ODDS_CACHE.exists():
         age_h = (datetime.now().timestamp() - _LIVE_ODDS_CACHE.stat().st_mtime) / 3600
-        if age_h < _CACHE_HOURS:
+        if age_h < _CACHE_HOURS or preview.ACTIVE:
             try:
                 raw = json.loads(_LIVE_ODDS_CACHE.read_text())
                 return resolve_odds_map_names(
@@ -2517,6 +2533,8 @@ def load_portfolio_two() -> dict:
 
 
 def save_portfolio_two(p: dict) -> None:
+    if preview.ACTIVE:
+        return
     DATA_DIR.mkdir(exist_ok=True)
     MOCK2_PORTFOLIO_FILE.write_text(json.dumps(p, indent=2, default=str))
 

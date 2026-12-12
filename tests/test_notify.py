@@ -12,6 +12,7 @@ import notify
 def cfg(tmp_path, monkeypatch):
     monkeypatch.setattr(notify, "CONFIG", tmp_path / "notify.json")
     monkeypatch.setattr(notify, "SENT", tmp_path / "sent.json")
+    monkeypatch.setattr(notify, "ACTIVITY", tmp_path / "activity.log")
     monkeypatch.delenv("NTFY_TOPIC", raising=False)
     (tmp_path / "notify.json").write_text(json.dumps({"topic": "t", "enabled": True}))
     return tmp_path
@@ -64,3 +65,50 @@ def test_created_topic_is_unguessable(tmp_path, monkeypatch):
     monkeypatch.delenv("NTFY_TOPIC", raising=False)
     c = notify.load_config(create=True)
     assert c["topic"].startswith("fpred-") and len(c["topic"]) == len("fpred-") + 16
+
+
+@pytest.mark.parametrize("outcome", ["raises", "refused"])
+def test_a_failed_send_is_logged_loudly_without_the_topic(cfg, capsys, outcome):
+    (cfg / "notify.json").write_text(json.dumps({"topic": "fpred-secret", "enabled": True}))
+
+    def send(c, m):
+        if outcome == "refused":
+            return False
+        raise OSError(f"cannot reach https://ntfy.sh/{c['topic']}")
+    assert notify.notify_event(PLACED, sender=send) is False
+    assert notify.send_test(sender=send) is False
+    text = (cfg / "activity.log").read_text()
+    events = [json.loads(line) for line in text.splitlines()]
+    assert [(e["type"], e["stage"]) for e in events] == [("error", "notify")] * 2
+    assert events[0]["alert"] == "Main: Draw backed"
+    err = capsys.readouterr().err
+    assert err.count("NOTIFY FAILED") == 2
+    assert "fpred-secret" not in text + err
+
+
+def test_a_good_send_logs_nothing(cfg):
+    assert notify.notify_event(PLACED, sender=lambda c, m: True)
+    assert not (cfg / "activity.log").exists()
+
+
+def test_post_verifies_certificates_with_certifi(monkeypatch, tmp_path):
+    """The launchd runner's Python 3.9 points at a CA file that does not exist."""
+    import contextlib
+    import ssl
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "missing.pem"))
+    monkeypatch.setenv("SSL_CERT_DIR", str(tmp_path / "missing"))
+    assert ssl.create_default_context().get_ca_certs() == []
+    seen = {}
+
+    def urlopen(req, timeout, context=None):
+        seen["context"] = context
+        return contextlib.nullcontext(SimpleNamespace(status=200))
+
+    monkeypatch.setattr(notify.urllib.request, "urlopen", urlopen)
+    assert notify._post({"server": "https://ntfy.sh", "topic": "t"},
+                        {"title": "x", "body": "y", "tags": "", "priority": 3})
+    ctx = seen["context"]
+    assert len(ctx.get_ca_certs()) > 50
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname

@@ -22,6 +22,7 @@ from typing import Callable
 import pandas as pd
 
 import portfolio as pf
+import preview
 
 # The app-load run and the launchd runner both fetch fixtures 14 days ahead,
 # so a fixture further out cannot be bet yet whatever its edge.
@@ -347,7 +348,7 @@ def kickoff_local(time_utc: str | None):
         return None
 
 
-PREMATCH_LOG = "data/prediction_log.json"
+PREMATCH_LOG = str(preview.DATA_DIR / "prediction_log.json")
 
 
 def record_prematch(preds: list[dict], path: str = PREMATCH_LOG, now=None) -> int:
@@ -358,6 +359,8 @@ def record_prematch(preds: list[dict], path: str = PREMATCH_LOG, now=None) -> in
     actually said beforehand. An entry is never overwritten once its kickoff
     has passed. Returns the number of entries written or refreshed.
     """
+    if preview.ACTIVE:
+        return 0
     import json
     from pathlib import Path as _P
     now = pd.Timestamp(now or pd.Timestamp.utcnow())

@@ -45,7 +45,9 @@ from models import (  # noqa: E402
 )
 import portfolio as pf  # noqa: E402
 
-ACTIVITY_LOG = ROOT / "data" / "activity.log"
+import preview  # noqa: E402
+
+ACTIVITY_LOG = ROOT / preview.DATA_DIR / "activity.log"
 
 
 def _now_iso() -> str:
@@ -54,6 +56,8 @@ def _now_iso() -> str:
 
 def log_event(event_type: str, **kwargs) -> None:
     """Append a JSON-Lines event to the activity log."""
+    if preview.ACTIVE:
+        return
     ACTIVITY_LOG.parent.mkdir(exist_ok=True)
     entry = {"ts": _now_iso(), "type": event_type, **kwargs}
     with ACTIVITY_LOG.open("a") as f:
@@ -141,6 +145,9 @@ def place_candidates(main_port, mt_port, main_cands, mt_cands,
 
 
 def main() -> int:
+    if preview.ACTIVE:
+        print("Preview mode: the auto-bet runner does nothing.")
+        return 0
     log_event("run_started")
     print(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] Loading data and fitting models…")
 

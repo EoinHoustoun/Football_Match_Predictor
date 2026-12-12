@@ -56,3 +56,6 @@ data/fotmob/
 
 # FPL availability snapshots (official FPL data, personal use only)
 data/fpl_snapshots/
+
+# ESPN line-up history (55 MB, re-downloadable: scripts/fetch_espn_lineups.py)
+data/espn_lineups/
