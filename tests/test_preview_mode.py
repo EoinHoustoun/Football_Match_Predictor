@@ -235,3 +235,14 @@ def test_off_by_default_and_data_dir_is_ignored(live):
                         "print(preview.ACTIVE, preview.DATA_DIR, pf.PORTFOLIO_FILE)"],
                        cwd=ROOT, env=env, capture_output=True, text=True)
     assert r.stdout.split() == ["False", "data", "data/portfolio.json"]
+
+
+def test_the_odds_key_is_blanked_in_archived_portfolios_too(live, tmp_path):
+    old = live / "seasons" / "2025-26"
+    old.mkdir(parents=True)
+    (old / "portfolio.json").write_text((live / "portfolio.json").read_text())
+    copy = mk.make(live, tmp_path / "copy")
+    assert (copy / "seasons" / "2025-26" / "portfolio.json").is_file()
+    assert not [f for f in copy.rglob("*") if f.is_file() and "SECRET" in f.read_text()]
+    assert copy.stat().st_mode & 0o077 == 0
+    assert "SECRET" in (old / "portfolio.json").read_text()      # the source is untouched

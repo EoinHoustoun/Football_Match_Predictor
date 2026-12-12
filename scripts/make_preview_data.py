@@ -37,18 +37,17 @@ def make(source: Path, dest: Path) -> Path:
             raise SystemExit(f"{dest} exists and is not a preview copy: not touching it")
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
+    dest.chmod(0o700)
     (dest / MARKER).write_text(json.dumps(
         {"source": str(source), "created": datetime.now().isoformat(timespec="seconds")}))
     for item in sorted(source.iterdir()):
         if item.name not in SKIP_NAMES and ".backup." not in item.name:
             _copy(item, dest / item.name)
-    for name in ("portfolio.json", "portfolio_two.json"):
-        path = dest / name
-        if path.exists():
-            port = json.loads(path.read_text())
-            if port.get("settings", {}).get("odds_api_key"):
-                port["settings"]["odds_api_key"] = ""
-                path.write_text(json.dumps(port, indent=2))
+    for path in dest.rglob("*portfolio*.json"):          # archived seasons carry the key too
+        port = json.loads(path.read_text())
+        if isinstance(port, dict) and (port.get("settings") or {}).get("odds_api_key"):
+            port["settings"]["odds_api_key"] = ""
+            path.write_text(json.dumps(port, indent=2))
     return dest
 
 
