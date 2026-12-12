@@ -1,10 +1,9 @@
 """Model Check: is the live draw model still honest, and where is its edge?
 
-Reads the out-of-sample prediction pack the September validation scripts build
-(`data/diagnostics/exposure_cap_pack.pkl`, from scripts/validate_exposure_cap.py):
-per season, the full live ensemble's RAW probabilities for every match, fitted
-only on data before that season, plus the football-data frame with Pinnacle
-closing odds. Nothing here refits a model or touches a portfolio; it only
+Reads `data/diagnostics/model_check_weekly.csv` (scripts/build_model_check.py): the
+live ensemble's RAW probabilities, refitted before every gameweek as live does, with
+closing prices. Falls back to the older season-frozen pack when it is missing; that
+one overstates how keen the model is on the draw (12 Dec 2026). Nothing here refits a model or touches a portfolio; it only
 summarises predictions that already exist.
 
 The page used to backtest two intermediate models on the last 50 matches, so
@@ -20,7 +19,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-PACK_PATH = Path("data/diagnostics/exposure_cap_pack.pkl")
+import preview
+
+WEEKLY_PATH = preview.DATA_DIR / "diagnostics" / "model_check_weekly.csv"
+BET_FLOOR = 0.30            # live only bets draws at or above this raw chance
+PACK_PATH = preview.DATA_DIR / "diagnostics" / "exposure_cap_pack.pkl"
 DRAW_BINS = [0.0, 0.22, 0.26, 0.30, 0.34, 1.01]
 BIN_LABELS = ["under 22%", "22 to 26%", "26 to 30%", "30 to 34%", "34% and up"]
 LONG_RUN_DRAW_RATE = 0.22   # EPL 2021-26, the figure the calibrator notes use
@@ -35,6 +38,23 @@ def wilson(k: int, n: int, z: float = 1.645) -> tuple[float, float]:
     mid = (p + z * z / (2 * n)) / den
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
     return (max(0.0, mid - half), min(1.0, mid + half))
+
+
+def source_path() -> Path:
+    return WEEKLY_PATH if WEEKLY_PATH.exists() else PACK_PATH
+
+
+def load() -> pd.DataFrame | None:
+    """The weekly-refit frame, or the old pack's when it has not been built."""
+    if WEEKLY_PATH.exists():
+        return pd.read_csv(WEEKLY_PATH, parse_dates=["Date"], dtype={"Season": str})
+    return load_pack(PACK_PATH)[0]
+
+
+def bet_zone(f: pd.DataFrame) -> tuple[float, float, int]:
+    """(chance the model gave, share that were draws, matches) where live can bet."""
+    z = f[f["p_d"] >= BET_FLOOR]
+    return float(z["p_d"].mean()), float(z["drew"].mean()), len(z)
 
 
 def load_pack(path: Path = PACK_PATH) -> tuple[pd.DataFrame, float] | tuple[None, None]:

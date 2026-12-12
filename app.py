@@ -19,6 +19,12 @@ import streamlit as st
 import portfolio as pf
 import matchday as md
 import notify
+import preview
+import backtest_cache
+import floodlights
+import scenes
+import stickers
+import tickets
 from chart_labels import now_badge_offset, spread_label_shifts
 import season_archive as sa
 from data import (
@@ -245,7 +251,7 @@ html, body, [class*="css"], .stApp { font-family: 'Inter', sans-serif !important
     transform: translateY(-2px);
 }
 .hero-stat-label {
-    font-size: 0.78rem; color: #b8c0d0; letter-spacing: 2px;
+    font-size: 0.8rem; color: #b8c0d0; letter-spacing: 2px;
     text-transform: uppercase; font-weight: 700; margin-bottom: 0.35rem;
 }
 .hero-stat-value {
@@ -339,7 +345,7 @@ html, body, [class*="css"], .stApp { font-family: 'Inter', sans-serif !important
 }
 .hf-tile-icon { font-size: 1.7rem; line-height: 1; }
 .hf-tile-lbl  {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px;
     text-transform: uppercase; color: #a78bfa;
 }
 .hf-tile-val  {
@@ -419,7 +425,7 @@ html, body, [class*="css"], .stApp { font-family: 'Inter', sans-serif !important
 .scan-fixture-card.scan-bet { border-color: rgba(0,230,118,0.55); }
 .scan-fixture-card.scan-placed { border-color: rgba(0,229,255,0.45); }
 .pend-v2-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; margin: 0.2rem 0 0.6rem; }
-.pend-v2-tag { font-size: 0.78rem; font-weight: 700; color: #ffd600; background: rgba(255,214,0,0.10);
+.pend-v2-tag { font-size: 0.8rem; font-weight: 700; color: #ffd600; background: rgba(255,214,0,0.10);
     border: 1px solid rgba(255,214,0,0.40); border-radius: 999px; padding: 0.15rem 0.6rem; }
 /* Streamlit widgets take primaryColor (#5b36d6, dark enough for white tag text);
    lift the text Streamlit paints IN that colour on the dark page. */
@@ -436,11 +442,11 @@ html, body, [class*="css"], .stApp { font-family: 'Inter', sans-serif !important
 .fx-home { justify-content: flex-end; }
 .fx-bars { display: flex; flex-direction: column; gap: 0.3rem; }
 .fx-bar-row { display: grid; grid-template-columns: 3.6rem 1fr; gap: 0.5rem; align-items: center; }
-.fx-bar-lbl { font-size: 0.78rem; color: #c9d0dc; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.fx-bar-lbl { font-size: 0.8rem; color: #c9d0dc; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
 .fx-bar { display: flex; border-radius: 8px; overflow: hidden; }
 .fx-bar-model { height: 32px; }
 .fx-bar-mkt { height: 22px; opacity: 0.78; }
-.fx-bar-mkt div { font-size: 0.78rem !important; }
+.fx-bar-mkt div { font-size: 0.8rem !important; }
 /* Our model wears its own colours (cyan / lime / pink) so it never reads as the market */
 .fx-bar-model .bar-home { background: linear-gradient(135deg, #00b8d9 0%, #00e5ff 100%); }
 .fx-bar-model .bar-draw { background: linear-gradient(135deg, #9be22d 0%, #c6ff00 100%); }
@@ -463,7 +469,7 @@ div.stButton > button[kind="tertiary"]:hover { color: #b6caff !important; transf
 .md-summary { display: flex; flex-wrap: wrap; gap: 1rem 2.2rem; align-items: flex-end;
     background: #111627; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
     padding: 1rem 1.3rem; margin: 0.6rem 0 0.4rem; }
-.md-sum-lbl { font-size: 0.78rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #c9d0dc; }
+.md-sum-lbl { font-size: 0.8rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: #c9d0dc; }
 .md-sum-val { font-size: 1.35rem; font-weight: 900; color: #eef1f5; font-variant-numeric: tabular-nums; }
 .md-sum-note { flex-basis: 100%; font-size: 0.86rem; color: #c9d0dc; }
 .boot-card { max-width: 520px; margin: 12vh auto 0; text-align: center; background: #111627;
@@ -487,7 +493,7 @@ div.stButton > button[kind="tertiary"]:hover { color: #b6caff !important; transf
 .ch-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
 .ch-tile { background: #111627; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px;
     padding: 0.9rem 1.1rem; display: flex; flex-direction: column; gap: 0.15rem; }
-.ch-lbl { font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #c9d0dc; }
+.ch-lbl { font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #c9d0dc; }
 .ch-val { font-size: 1.8rem; font-weight: 900; color: #eef1f5; font-variant-numeric: tabular-nums; }
 .ch-sub2 { font-size: 0.86rem; color: #c9d0dc; }
 .ch-spark { margin-top: 0.3rem; }
@@ -497,10 +503,10 @@ div.stButton > button[kind="tertiary"]:hover { color: #b6caff !important; transf
     margin-bottom: 0.5rem; }
 .ch-board-title { font-size: 1.2rem; font-weight: 900; color: #eef1f5; }
 .ch-board-note { font-size: 0.86rem; color: #c9d0dc; }
-.ch-row { display: grid; grid-template-columns: 5.2rem minmax(14rem, 2.4fr) 4.6rem 3.8rem 4.4rem 1fr 1fr;
+.ch-row { display: grid; grid-template-columns: 5.2rem minmax(14rem, 2.4fr) 4.6rem 3.8rem 4.4rem 1fr;
     gap: 0.6rem; align-items: center; padding: 0.42rem 0; border-top: 1px solid rgba(255,255,255,0.06); white-space: nowrap;
     font-size: 0.9rem; color: #eef1f5; }
-.ch-row-h { font-size: 0.78rem; font-weight: 800; color: #c9d0dc; letter-spacing: 1px; text-transform: uppercase; border-top: 0; }
+.ch-row-h { font-size: 0.8rem; font-weight: 800; color: #c9d0dc; letter-spacing: 1px; text-transform: uppercase; border-top: 0; }
 .ch-t { color: #c9d0dc; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ch-fx { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ch-v { color: #c9d0dc; font-weight: 600; }
@@ -518,14 +524,14 @@ html body div[class*="st-key-navtile_"] button > div { justify-content: flex-sta
 html body div[class*="st-key-navtile_"] button:hover { border-color: #b39dff !important; transform: translateY(-2px) !important;
     background: #1a2140 !important; }
 .ch-blurb { font-size: 0.84rem; color: #c9d0dc; margin: 0.25rem 0 0 0.2rem; }
-.ch-foot { text-align: center; font-size: 0.78rem; color: #c9d0dc; letter-spacing: 2px; margin-top: 2rem; }
+.ch-foot { text-align: center; font-size: 0.8rem; color: #c9d0dc; letter-spacing: 2px; margin-top: 2rem; }
 @media (max-width: 900px) { .ch-tiles { grid-template-columns: 1fr; }
     .ch-row { grid-template-columns: 4rem minmax(0, 1fr) 2.8rem 5.6rem; white-space: normal; }
     .ch-row > span:nth-child(4), .ch-row > span:nth-child(5), .ch-row > span:nth-child(7) { display: none; }
     .ch-fx { white-space: normal; } .ch-spark { display: none; } }
 .mc-table { overflow-x: auto; background: #111627; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
 .mc-table table { width: 100%; border-collapse: collapse; font-size: 0.9rem; color: #eef1f5; }
-.mc-table th { text-align: left; font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; color: #c9d0dc;
+.mc-table th { text-align: left; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; color: #c9d0dc;
     padding: 0.6rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
 .mc-table td { padding: 0.5rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.05); }
 .mc-table td.num { font-variant-numeric: tabular-nums; }
@@ -582,7 +588,7 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
   .st-key-predpick [data-testid="stColumn"]:nth-child(2) { flex: 0 0 1.6rem !important; }
   .vs-wrap { height: auto !important; } .vs-wrap .vs-badge { font-size: 1rem !important; padding: 0 !important; }
   .bbc { padding: 1.6rem 0.2rem 0.5rem !important; }
-  .bbc > div:first-child { font-size: 0.72rem !important; letter-spacing: 1.2px !important; left: 0.5rem !important; }
+  .bbc > div:first-child { font-size: 0.8rem !important; letter-spacing: 1.2px !important; left: 0.5rem !important; }
   .bbc-img { width: 84px !important; height: 84px !important; }
   .bbc > div:last-child { font-size: 0.95rem !important; }
   .prob-stack-bar .team-badge, .seg-draw-word { display: none !important; }
@@ -591,14 +597,14 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
   [data-testid="stHorizontalBlock"]:has(.mkt-tile) { flex-wrap: wrap !important; gap: 0.5rem !important; }
   [data-testid="stHorizontalBlock"]:has(.mkt-tile) > [data-testid="stColumn"] {
       min-width: calc(50% - 0.5rem) !important; flex: 1 1 calc(50% - 0.5rem) !important; width: auto !important; }
-  .mkt-tile div:last-child { font-size: 0.78rem !important; letter-spacing: 1px !important; }
+  .mkt-tile div:last-child { font-size: 0.8rem !important; letter-spacing: 1px !important; }
 }
 @media (max-width: 640px) {
   /* Season table: one compact row per club (rank, club, points now, projected,
      80% range), scenario pills underneath. Played, Elo and form are on Teams. */
   html body .sim-row { grid-template-columns: 1.9rem minmax(0, 1fr) 2.2rem 2.9rem 4.4rem !important;
       padding: 0.55rem 0.6rem !important; gap: 0.3rem 0.45rem !important; align-items: center; }
-  html body .sim-row.sim-header { display: grid !important; font-size: 0.72rem; }
+  html body .sim-row.sim-header { display: grid !important; font-size: 0.8rem; }
   html body .sim-row.sim-header .sim-pills, html body .sim-row.sim-header .sim-elo,
   html body .sim-row.sim-header .sim-spark, html body .sim-row.sim-header .sim-played { display: none !important; }
   html body .sim-team { grid-column: auto !important; gap: 0.4rem; }
@@ -611,19 +617,19 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
   html body .sim-pts-proj { font-size: 0.98rem !important; text-align: center; }
   html body .sim-pts-ml { font-size: 0.86rem !important; text-align: center; }
   html body .sim-pills { grid-column: 1 / -1 !important; }
-  html body .sim-pill { font-size: 0.78rem !important; padding: 0.12rem 0.45rem !important; }
+  html body .sim-pill { font-size: 0.8rem !important; padding: 0.12rem 0.45rem !important; }
 }
 @media (max-width: 640px) {
-  html body .pf-board-row { grid-template-columns: 0.8fr 1.1fr 1.1fr !important; gap: 0.35rem 0.5rem !important; }
-  html body .pf-board-row > span:nth-child(1) { grid-column: 1 / -1; font-size: 0.78rem; }
+  html body .pf-board-row { grid-template-columns: 0.8fr 2.2fr !important; gap: 0.35rem 0.5rem !important; }
+  html body .pf-board-row > span:nth-child(1) { grid-column: 1 / -1; font-size: 0.8rem; }
   html body .pf-board-row > span:nth-child(2) { grid-column: 1 / -1; margin-top: -0.2rem; }
   html body .pf-board-head { display: none !important; }
   html body .pf-board-row > span:nth-child(3) { font-size: 0.9rem !important; }
 }
 .hf-evt-rep { font-size: 0.82rem; color: #c9d0dc; font-weight: 600; margin-left: 0.3rem; }
-.pf-board-row { display: grid; grid-template-columns: 5.5rem minmax(12rem, 1.6fr) 6rem 1fr 1fr;
+.pf-board-row { display: grid; grid-template-columns: 5.5rem minmax(12rem, 1.6fr) 6rem 1.4fr;
     gap: 0.8rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
-.pf-board-head { font-size: 0.78rem; color: #c9d0dc; font-weight: 800; letter-spacing: 1px;
+.pf-board-head { font-size: 0.8rem; color: #c9d0dc; font-weight: 800; letter-spacing: 1px;
     text-transform: uppercase; padding-top: 0; }
 .pf-board-row:last-child { border-bottom: 0; }
 @media (max-width: 760px) { .pf-board-row { grid-template-columns: 1fr 1fr; }
@@ -633,7 +639,7 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
 .hf-evt-port-cell { text-align: right; }
 .hf-evt-port {
     display: inline-block; padding: 0.2rem 0.55rem;
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     background: rgba(124,77,255,0.1); border: 1px solid rgba(124,77,255,0.3);
     color: #a5b4fc; border-radius: 999px;
 }
@@ -702,9 +708,9 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
     border: 1px solid rgba(0,230,118,0.45);
     border-radius: 999px;
     padding: 0.22rem 0.7rem;
-    font-size: 0.78rem; font-weight: 800; color: #00e676;
+    font-size: 0.8rem; font-weight: 800; color: #00e676;
     letter-spacing: 1px;
-    animation: softPulse 3s ease-in-out infinite;
+    animation: softPulse 3s ease-in-out 2;
 }
 .edge-badge.edge-neg {
     background: linear-gradient(135deg, rgba(255,64,129,0.15), rgba(124,77,255,0.08));
@@ -774,7 +780,7 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
 .prob-pct-home { color: #949bf7; }
 .prob-pct-draw { color: #fbbf24; }
 .prob-pct-away { color: #fb7185; }
-.prob-label { font-size: 0.78rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: #b8c0d0; }
+.prob-label { font-size: 0.8rem; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: #b8c0d0; }
 
 /* ── Stacked probability bar — H / D / A with badges + bold % ── */
 .prob-stack-bar {
@@ -818,7 +824,7 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
     background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.07);
     border-radius: 16px; padding: 1.2rem 1.4rem; margin-bottom: 0.5rem;
 }
-.model-title { font-size: 0.78rem; font-weight: 800; color: #b8c0d0; text-transform: uppercase; letter-spacing: 2px; }
+.model-title { font-size: 0.8rem; font-weight: 800; color: #b8c0d0; text-transform: uppercase; letter-spacing: 2px; }
 
 /* Accuracy badge in the corner of each model card */
 .model-acc-badge {
@@ -830,7 +836,7 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
     font-variant-numeric: tabular-nums;
 }
 .model-acc-num { font-size: 1.15rem; font-weight: 900; line-height: 1; }
-.model-acc-lbl { font-size: 0.78rem; font-weight: 800; letter-spacing: 1.2px;
+.model-acc-lbl { font-size: 0.8rem; font-weight: 800; letter-spacing: 1.2px;
                  text-transform: uppercase; color: #b8c0d0; margin-top: 0.25rem; }
 .model-acc-na  { color: #b8c0d0; }
 
@@ -849,14 +855,14 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
 
 /* ── Top scorelines table ── */
 .score-table { width: 100%; border-collapse: collapse; }
-.score-table th { font-size: 0.78rem; font-weight: 700; color: #b8c0d0; text-transform: uppercase;
+.score-table th { font-size: 0.8rem; font-weight: 700; color: #b8c0d0; text-transform: uppercase;
                   letter-spacing: 2px; padding: 0.4rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; }
 .score-table td { padding: 0.55rem 0.8rem; font-size: 0.85rem; color: #ccd; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .score-table tr:hover td { background: rgba(124,77,255,0.06); }
 .score-table tr:first-child td { font-weight: 700; color: #e8eaf0; }
-.badge-H { background: rgba(61,110,255,0.15); color: #7fa3ff; padding: 2px 8px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
-.badge-D { background: rgba(255,214,0,0.15);  color: #ffd600; padding: 2px 8px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
-.badge-A { background: rgba(255,64,129,0.15); color: #ff6fa1; padding: 2px 8px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+.badge-H { background: rgba(61,110,255,0.15); color: #7fa3ff; padding: 2px 8px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
+.badge-D { background: rgba(255,214,0,0.15);  color: #ffd600; padding: 2px 8px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
+.badge-A { background: rgba(255,64,129,0.15); color: #ff6fa1; padding: 2px 8px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
 
 /* ── Form badges ── */
 .form-row { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
@@ -865,8 +871,8 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
 .form-W { background: #00e676; color: #003; }
 .form-D { background: #ffd600; color: #332200; }
 .form-L { background: #ff7aa8; color: #2a0012; }
-.form-score { font-size: 0.78rem; color: #b8c0d0; font-weight: 700; }
-.form-opp   { font-size: 0.78rem;  color: #b8c0d0; max-width: 56px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.form-score { font-size: 0.8rem; color: #b8c0d0; font-weight: 700; }
+.form-opp   { font-size: 0.8rem;  color: #b8c0d0; max-width: 56px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 
 /* ── Form card ── */
 .form-card { background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 1.4rem 1.6rem; }
@@ -878,7 +884,7 @@ button[role="tab"] p { color: #eef1f5 !important; font-weight: 700; }
 .h2h-summary { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
 .h2h-stat { text-align: center; }
 .h2h-num { font-size: 2rem; font-weight: 900; }
-.h2h-lbl { font-size: 0.78rem; color: #b8c0d0; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; }
+.h2h-lbl { font-size: 0.8rem; color: #b8c0d0; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; }
 
 /* ── Predict button ── */
 div.stButton > button {
@@ -932,7 +938,7 @@ div[data-baseweb="select"] > div {
             font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
 /* Compact variants for the result-card and model-comparison strips */
 .bar-home.bar-sm, .bar-draw.bar-sm, .bar-away.bar-sm {
-    font-size: 0.78rem; min-width: 20px;
+    font-size: 0.8rem; min-width: 20px;
 }
 .fixture-footer {
     display: flex; justify-content: center; gap: 2rem;
@@ -1045,7 +1051,7 @@ div[data-baseweb="select"] > div {
 .pj-future { border-left: 4px solid #00e5ff; padding: 0.7rem 0.8rem; }
 
 .pj-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .pj-val {
@@ -1070,7 +1076,7 @@ div[data-baseweb="select"] > div {
 }
 .pj-arrow-future { min-width: 130px; }
 .pj-future-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     text-transform: uppercase; color: #00e5ff; text-align: center; line-height: 1.4;
 }
 
@@ -1085,7 +1091,7 @@ div[data-baseweb="select"] > div {
 .pj-future-lose { border-left: 3px solid #ff4081;
                   background: linear-gradient(180deg, rgba(255,64,129,0.08), rgba(255,64,129,0.02)); }
 .pj-future-lbl-small {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.2px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.2px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .pj-future-val {
@@ -1119,7 +1125,7 @@ div[data-baseweb="select"] > div {
 }
 .pstat-val { font-size: 1.85rem; font-weight: 900; color: #e8eaf0; line-height: 1.05;
              font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
-.pstat-lbl { font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #b8c0d0; margin-top: 0.3rem; }
+.pstat-lbl { font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #b8c0d0; margin-top: 0.3rem; }
 
 /* ── Portfolio: Pending bet cards ── */
 .pend-card {
@@ -1127,16 +1133,16 @@ div[data-baseweb="select"] > div {
     border-radius: 12px; padding: 0.9rem 1.1rem; margin-bottom: 0.5rem;
 }
 .pend-match  { font-size: 0.88rem; font-weight: 700; color: #e8eaf0; }
-.pend-sel    { font-size: 0.78rem; font-weight: 700; margin-top: 0.2rem; }
+.pend-sel    { font-size: 0.8rem; font-weight: 700; margin-top: 0.2rem; }
 .pend-meta   { display: flex; gap: 1rem; font-size: 0.82rem; color: #b8c0d0; margin-top: 0.35rem; flex-wrap: wrap; }
-.pend-date   { font-size: 0.78rem; color: #9aa6ba; margin-top: 0.25rem; }
+.pend-date   { font-size: 0.8rem; color: #9aa6ba; margin-top: 0.25rem; }
 .pend-return {
     display: flex; align-items: center; gap: 0.6rem;
     margin-top: 0.45rem; padding: 0.5rem 0.75rem;
     background: rgba(0,230,118,0.06); border: 1px solid rgba(0,230,118,0.15);
     border-radius: 8px;
 }
-.pend-return-label { font-size: 0.78rem; color: #b8c0d0; text-transform: uppercase; letter-spacing: 1px; }
+.pend-return-label { font-size: 0.8rem; color: #b8c0d0; text-transform: uppercase; letter-spacing: 1px; }
 .pend-return-val   { font-size: 1.15rem; font-weight: 800; color: #00e676; }
 .pend-return-profit { font-size: 0.88rem; color: #69f0ae; font-weight: 700; }
 
@@ -1163,7 +1169,7 @@ div[data-baseweb="select"] > div {
     letter-spacing: 0.3px;
 }
 .pend-v2-badge {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.5px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.5px;
     padding: 0.25rem 0.7rem; border-radius: 999px;
     border: 1px solid; text-transform: uppercase;
 }
@@ -1208,7 +1214,7 @@ div[data-baseweb="select"] > div {
     border-radius: 10px; padding: 0.55rem 0.6rem; text-align: center;
 }
 .pend-v2-stat-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .pend-v2-stat-val {
@@ -1228,7 +1234,7 @@ div[data-baseweb="select"] > div {
 }
 .pend-v2-return-block { flex: 1; min-width: 0; }
 .pend-v2-return-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .pend-v2-return-val {
@@ -1257,7 +1263,7 @@ div[data-baseweb="select"] > div {
     display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
 }
 .bet-return-total { font-size: 1.4rem; font-weight: 800; color: #00e676; }
-.bet-return-detail { font-size: 0.78rem; color: #69f0ae; font-weight: 600; }
+.bet-return-detail { font-size: 0.8rem; color: #69f0ae; font-weight: 600; }
 
 /* ── Bet History — custom card-style table (Mock Portfolio singles) ── */
 /* Scrollable container — keeps the table from dominating the page */
@@ -1319,7 +1325,7 @@ div[data-baseweb="select"] > div {
     display: flex; flex-direction: column; gap: 0.25rem;
 }
 .clv-hero-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .clv-hero-val {
@@ -1347,7 +1353,7 @@ div[data-baseweb="select"] > div {
     text-align: center;
 }
 .clv-win-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .clv-win-val {
@@ -1357,7 +1363,7 @@ div[data-baseweb="select"] > div {
 }
 .clv-win-val.clv-win-na { color: #b8c0d0; }
 .clv-win-pos {
-    font-size: 0.78rem; color: #c9d0dc; margin-top: 0.2rem; font-weight: 600;
+    font-size: 0.8rem; color: #c9d0dc; margin-top: 0.2rem; font-weight: 600;
 }
 
 @media (max-width: 900px) {
@@ -1553,7 +1559,7 @@ div[data-baseweb="select"] > div {
 }
 .sim-row.sim-header {
     background: transparent; border: none; padding: 0.4rem 1.1rem 0.2rem;
-    font-size: 0.78rem; font-weight: 800; color: #a78bfa;
+    font-size: 0.8rem; font-weight: 800; color: #a78bfa;
     letter-spacing: 1.6px;
 }
 .sim-row.sim-header:hover { transform: none; box-shadow: none; }
@@ -1639,7 +1645,7 @@ div[data-baseweb="select"] > div {
 }
 .sim-math-block.sim-math-verdict { flex: 1; min-width: 200px; }
 .sim-math-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .sim-math-val {
@@ -1679,7 +1685,7 @@ div[data-baseweb="select"] > div {
 }
 .bh-row.bh-header {
     background: transparent; border: none; padding: 0.4rem 1.1rem 0.2rem;
-    font-size: 0.78rem; font-weight: 800; color: #a78bfa;
+    font-size: 0.8rem; font-weight: 800; color: #a78bfa;
     letter-spacing: 1.6px;
 }
 .bh-row.bh-header:hover { transform: none; box-shadow: none; }
@@ -1728,14 +1734,14 @@ div[data-baseweb="select"] > div {
     gap: 0.5rem;
 }
 .bh-edge-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.2px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.2px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .bh-edge-num {
     font-size: 0.95rem; font-weight: 900; color: #cdd;
 }
 .bh-edge-gap {
-    font-size: 0.78rem; font-weight: 800; margin-top: 0.15rem;
+    font-size: 0.8rem; font-weight: 800; margin-top: 0.15rem;
     text-align: center; letter-spacing: 0.3px;
     border-top: 1px dashed rgba(255,255,255,0.06); padding-top: 0.2rem;
 }
@@ -1864,7 +1870,7 @@ div[data-baseweb="select"] > div {
     display: flex; flex-direction: column; gap: 0.2rem; min-width: 110px;
 }
 .scan-value-banner .svb-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .scan-value-banner .svb-val {
@@ -1877,7 +1883,7 @@ div[data-baseweb="select"] > div {
 .scan-value-banner .svb-win   { color: #00e5ff; }
 
 /* ── EV tags ── */
-.ev-tag { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.5px; }
+.ev-tag { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.5px; }
 .ev-strong  { background: rgba(0,230,118,0.18); color: #00e676; }
 .ev-mild    { background: rgba(105,240,174,0.15); color: #69f0ae; }
 .ev-neutral { background: rgba(255,255,255,0.06); color: #b8c0d0; }
@@ -1897,7 +1903,7 @@ div[data-baseweb="select"] > div {
                background: linear-gradient(135deg, #fff 0%, #aab 100%);
                -webkit-background-clip: text; -webkit-text-fill-color: transparent;
                background-clip: text; }
-.res-badge   { font-size: 0.78rem; font-weight: 800; padding: 4px 12px; border-radius: 20px;
+.res-badge   { font-size: 0.8rem; font-weight: 800; padding: 4px 12px; border-radius: 20px;
                margin-left: auto; letter-spacing: 0.4px; }
 .res-win  { background: rgba(0,230,118,0.15); color: #00e676; border: 1px solid rgba(0,230,118,0.3); }
 .res-loss { background: rgba(255,64,129,0.15); color: #ff6fa1; border: 1px solid rgba(255,64,129,0.3); }
@@ -1911,7 +1917,7 @@ div[data-baseweb="select"] > div {
     display: inline-flex; flex-direction: column; gap: 0.15rem;
 }
 .res-headline-label {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.8px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.8px;
     text-transform: uppercase; color: #b8c0d0;
 }
 .res-headline-value {
@@ -1929,7 +1935,7 @@ div[data-baseweb="select"] > div {
     font-variant-numeric: tabular-nums;
 }
 .res-goals-block { display: inline-flex; flex-direction: column; gap: 0.1rem; }
-.res-goals-lbl   { font-size: 0.78rem; letter-spacing: 1.4px; font-weight: 800;
+.res-goals-lbl   { font-size: 0.8rem; letter-spacing: 1.4px; font-weight: 800;
                    color: #a78bfa; text-transform: uppercase; }
 .res-goals-val   { font-size: 1.25rem; font-weight: 900; color: #e8eaf0; line-height: 1.05; }
 .res-goals-vs    { font-size: 0.88rem; font-weight: 800; color: #b8c0d0; }
@@ -1948,7 +1954,7 @@ div[data-baseweb="select"] > div {
     font-variant-numeric: tabular-nums;
     cursor: help;
 }
-.res-xg-chip .res-xg-lbl  { font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px;
+.res-xg-chip .res-xg-lbl  { font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px;
                             color: #a78bfa; text-transform: uppercase; }
 .res-xg-chip .res-xg-val  { font-size: 1.25rem; font-weight: 900; line-height: 1; }
 .res-xg-chip .res-xg-h    { color: #949bf7; }
@@ -1987,7 +1993,7 @@ div[data-baseweb="select"] > div {
     display: flex; flex-direction: column; gap: 0.15rem;
 }
 .td-stat-lbl {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .td-stat-val {
@@ -2029,7 +2035,7 @@ div[data-baseweb="select"] > div {
 }
 .td-result-opp  { font-size: 0.84rem; color: #cdd; font-weight: 600;
                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.td-result-date { font-size: 0.78rem; color: #c9d0dc; }
+.td-result-date { font-size: 0.8rem; color: #c9d0dc; }
 .td-result-chip img.team-badge {
     width: 34px !important; height: 34px !important; flex-shrink: 0;
 }
@@ -2100,12 +2106,12 @@ div[data-baseweb="select"] > div {
 }
 .td-bet-row.td-bet-header {
     background: transparent; border: none; padding: 0.3rem 1rem 0.1rem;
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.4px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.4px;
     color: #a78bfa;
 }
 .td-bet-row.td-bet-header:hover { transform: none; }
 .td-bet-date  { color: #cdd; font-weight: 700; }
-.td-bet-port  { color: #a78bfa; font-weight: 800; font-size: 0.78rem;
+.td-bet-port  { color: #a78bfa; font-weight: 800; font-size: 0.8rem;
                 letter-spacing: 0.6px; text-transform: uppercase; }
 .td-bet-match { color: #e8eaf0; font-weight: 700; }
 .td-bet-sel   { color: #ffd600; font-weight: 700; }
@@ -2116,7 +2122,7 @@ div[data-baseweb="select"] > div {
                 font-size: 1rem; letter-spacing: -0.2px; }
 .td-bet-status {
     display: inline-block; padding: 0.25rem 0.6rem;
-    font-size: 0.78rem; font-weight: 800; border-radius: 999px;
+    font-size: 0.8rem; font-weight: 800; border-radius: 999px;
     letter-spacing: 0.3px;
 }
 .td-bet-status.td-won  { background: rgba(0,230,118,0.15); color: #00e676; border: 1px solid rgba(0,230,118,0.35); }
@@ -2159,7 +2165,7 @@ div[data-baseweb="select"] > div {
 }
 .gw-recap-icon { font-size: 1.6rem; line-height: 1; }
 .gw-recap-lbl  {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px;
+    font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px;
     text-transform: uppercase; color: #c9d0dc;
 }
 .gw-recap-val  {
@@ -2178,7 +2184,7 @@ div[data-baseweb="select"] > div {
     .gw-recap { grid-template-columns: 1fr; }
 }
 .gw-stat-val { font-size: 1.85rem; font-weight: 900; color: #e8eaf0; line-height: 1.05; }
-.gw-stat-lbl { font-size: 0.78rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #b8c0d0; margin-top: 0.4rem; }
+.gw-stat-lbl { font-size: 0.8rem; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; color: #b8c0d0; margin-top: 0.4rem; }
 
 .scan-value-alert {
     background: rgba(0,230,118,0.08); border: 1px solid rgba(0,230,118,0.2);
@@ -2262,6 +2268,49 @@ div[data-baseweb="select"] > div {
 }
 </style>
 """, unsafe_allow_html=True)
+st.markdown(scenes.CSS, unsafe_allow_html=True)
+st.markdown("""<style>
+/* Floodlights theme: big condensed titles, colour-filled page buttons */
+.ch-title, .top-bar-title { font-family: "Barlow Condensed","Arial Narrow",sans-serif !important; font-weight: 700 !important;
+    font-size: 2.7rem !important; letter-spacing: 0 !important; color: #fff !important; background: none !important; -webkit-text-fill-color: #fff !important; }
+.top-bar-sub { font-size: 1rem !important; letter-spacing: 0 !important; text-transform: none !important; color: #fff !important; font-weight: 500 !important; }
+.section-label, .scan-day, .ch-group { font-family: "Barlow Condensed","Arial Narrow",sans-serif !important; font-size: 1.7rem !important; font-weight: 700 !important;
+    letter-spacing: 0 !important; text-transform: none !important; color: #fff !important; }
+.main .block-container, [data-testid="stMainBlockContainer"] { padding-top: 3.2rem !important; }
+.st-key-home_nav [data-testid="stHorizontalBlock"] { gap: 14px; }
+html body .st-key-home_nav div[class*="st-key-navtile_"] button { min-height: 124px !important; border: 0 !important; border-radius: 18px !important;
+    background: var(--tile) !important; color: #fff !important; padding: 18px !important; box-shadow: none !important; align-items: flex-end !important; transition: transform .15s ease-out !important; }
+html body .st-key-home_nav div[class*="st-key-navtile_"] button:hover { transform: translateY(-5px) !important; }
+html body .st-key-home_nav div[class*="st-key-navtile_"] button:active { transform: scale(.98) !important; }
+html body .st-key-home_nav div[class*="st-key-navtile_"] button p { font-family: "Barlow Condensed","Arial Narrow",sans-serif !important; font-size: 1.7rem !important; font-weight: 700 !important; color: inherit !important; text-transform: none !important; letter-spacing: 0 !important; }
+html body .st-key-home_nav div[class*="st-key-navtile_"] button [data-testid="stIconMaterial"] { font-size: 2rem !important; color: inherit !important; }
+.st-key-navtile_portfolio { --tile: #0b6b3a; } .st-key-navtile_weekend { --tile: #b80f2a; } .st-key-navtile_results { --tile: #1f6ba6; } .st-key-navtile_predict { --tile: #5a2ea6; }
+.st-key-navtile_season { --tile: #8a4b08; } .st-key-navtile_teams { --tile: #0f5c50; } .st-key-navtile_modelcheck { --tile: #1746c4; } .st-key-navtile_preflight { --tile: #34405f; } .st-key-navtile_modelguide { --tile: #6b1237; }
+div[class*="st-key-detail_"] label { border: 2px solid #fff; border-radius: 14px; padding: 12px 18px !important; min-height: 52px; align-items: center; }
+div[class*="st-key-detail_"] label p { font-size: 1.1rem !important; font-weight: 600 !important; color: #fff !important; }
+html body .st-key-home_back button { background: #ffd600 !important; color: #10121a !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; }
+html body .st-key-home_back button p { background: #ffd600; color: #10121a !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 1.05rem !important; }
+html body [data-testid="stButtonGroup"] button { min-height: 42px !important; background: #111830 !important; border: 2px solid transparent !important; border-radius: 12px !important; margin-right: 6px !important; }
+html body [data-testid="stButtonGroup"] button[aria-checked="true"], html body [data-testid="stButtonGroup"] button[kind*="Active"] { background: #111830 !important; border-color: #ffd600 !important; color: #fff !important; }
+@media (max-width: 640px) { .st-key-home_nav [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 10px; }
+    .st-key-home_nav [data-testid="stColumn"] { min-width: 0 !important; flex: 1 1 calc(50% - 5px) !important; width: calc(50% - 5px) !important; }
+    html body .st-key-home_nav div[class*="st-key-navtile_"] button { min-height: 104px !important; padding: 12px !important; }
+    html body .st-key-home_nav div[class*="st-key-navtile_"] button p { font-size: 1.35rem !important; }
+    .ch-title, .top-bar-title { font-size: 2.1rem !important; } }
+</style>""", unsafe_allow_html=True)
+
+
+_open_at_top = st.components.v2.component("fpred_top", html="<span hidden></span>", js=scenes.TOP_JS)
+
+
+def _scene(html: str) -> None:
+    st.markdown(html, unsafe_allow_html=True)
+
+
+def _detail(key: str, label: str) -> bool:
+    """The tables and charts under a page's scene: off until asked for."""
+    return st.toggle(label, key=f"detail_{key}")
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Cached loaders
@@ -2535,7 +2584,8 @@ def _prediction_insights(hs: dict, as_: dict, home_team: str, away_team: str) ->
 @st.cache_data(show_spinner=False)
 def cached_backtest(df_hash: int, test_weeks: int):
     df, df_features = cached_data()
-    bt = backtest_models(df, df_features, test_weeks=test_weeks)
+    bt = backtest_cache.load_or_run(backtest_models, df, df_features, test_weeks,
+                                    preview.DATA_DIR / "cache")
     summary = compute_backtest_summary(bt)
     return bt, summary
 
@@ -2925,39 +2975,19 @@ def _big_badge_card(team: str, label: str, accent: str) -> str:
 
 
 def tab_predict(df, df_features, poisson_r, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc, teams, elo_dict):
-    # ── Big-badge team picker ──────────────────────────────────────────
-    col_l, col_vs, col_r = st.columns([5, 1, 5])
-
-    # Read current selections first so the badges above match what's selected
-    _default_home = "Arsenal" if "Arsenal" in teams else teams[0]
-    _default_away = "Chelsea" if "Chelsea" in teams else (teams[1] if len(teams) > 1 else teams[0])
-    _home_pick = st.session_state.get("pred_home", _default_home)
-    _away_pick = st.session_state.get("pred_away", _default_away)
-    if _home_pick not in teams: _home_pick = _default_home
-    if _away_pick not in teams: _away_pick = _default_away
-
-    with col_l:
-        st.markdown(_big_badge_card(_home_pick, "🏠  HOME", "61, 110, 255"),
-                    unsafe_allow_html=True)
-    with col_vs:
-        st.markdown(
-            '<div class="vs-wrap" style="display:flex;align-items:center;justify-content:center;'
-            'height:280px"><div class="vs-badge" style="font-size:1.6rem">VS</div></div>',
-            unsafe_allow_html=True,
-        )
-    with col_r:
-        st.markdown(_big_badge_card(_away_pick, "✈️  AWAY", "255, 64, 129"),
-                    unsafe_allow_html=True)
+    _home_pick = "Arsenal" if "Arsenal" in teams else teams[0]
+    _away_pick = "Chelsea" if "Chelsea" in teams else (teams[1] if len(teams) > 1 else teams[0])
+    for _k, _d in (("pred_home", _home_pick), ("pred_away", _away_pick)):
+        if st.session_state.get(_k) not in teams:
+            st.session_state[_k] = _d
 
     # ── Dropdowns underneath — secondary "change team" controls ─────────
     sl_l, _, sl_r = st.container(key="predpick").columns([5, 1, 5])
     with sl_l:
         home_team = st.selectbox("Change home team", teams,
-            index=teams.index(_home_pick),
             key="pred_home", label_visibility="collapsed")
     with sl_r:
         away_team = st.selectbox("Change away team", teams,
-            index=teams.index(_away_pick),
             key="pred_away", label_visibility="collapsed")
 
     st.markdown("<br>", unsafe_allow_html=True)
@@ -2989,6 +3019,10 @@ def tab_predict(df, df_features, poisson_r, dc_r, dc_draw_r, xgb_m, feat_cols, d
     dc_lam_a = dc_pred["lambda_away"]
 
     st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
+
+    _scene(scenes.poster(home_team, away_team, final, _BADGE_URL, floodlights.load_faces()))
+    if not _detail("predict", "Show why, with form, scorelines and past meetings"):
+        return
 
     # ── Stacked probability bar — primary outcome view (full ensemble) ───
     st.markdown('<p class="section-label" style="text-align:center">F Pred model · Dixon-Coles + XGBoost + draw specialist</p>',
@@ -3046,7 +3080,7 @@ def tab_predict(df, df_features, poisson_r, dc_r, dc_draw_r, xgb_m, feat_cols, d
     insights = _prediction_insights(hs, as_, home_team, away_team)
     if insights:
         st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown('<p class="section-label" style="text-align:center;font-size:1rem">🧠  Why this prediction</p>',
+        st.markdown('<p class="section-label" style="text-align:center;font-size:1rem">Why this prediction</p>',
                     unsafe_allow_html=True)
         st.markdown(
             '<p style="font-size:0.95rem;color:#c9d0dc;text-align:center;margin-bottom:1.2rem">'
@@ -3202,6 +3236,11 @@ def tab_weekend(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc, team
         st.info("No fixtures in the next 30 days.")
         return
 
+    ms = floodlights.matches(state, [("Our bet", pf.load_portfolio())], _BADGE_URL, {})
+    _scene(scenes.match_wall(ms, _BADGE_URL, "How many draws in 100 games?"))
+    if not _detail("weekend", "Show every match in detail"):
+        return
+
     v_main = state["verdicts"]["main"]
     n_bet = sum(1 for v in v_main.values() if v["status"] in ("bet", "placed"))
     span = nm["start"].strftime("%a %-d %b")
@@ -3253,25 +3292,24 @@ def _mc_layout(fig, height=360, ytitle="", xtitle="", pct_y=True):
 @st.cache_data(show_spinner=False)
 def _mc_pack(mtime: float):
     import model_check as mc
-    f, t = mc.load_pack()
-    return f
+    return mc.load()
 
 
 def tab_model_check_calibration(df) -> None:
     """Is the live draw model honest, and where does its edge sit?
 
     Rebuilt 25 Sep 2026. Pools the out-of-sample predictions from the
-    validation pack (every match of 2022-23 onward, the full live ensemble,
-    each season fitted only on data before it) instead of refitting two
+    weekly walk-forward (every match since 2023-24, the full live ensemble,
+    refitted before each gameweek as live does) instead of refitting two
     intermediate models on the last 50 matches.
     """
     import model_check as mc
-    if not mc.PACK_PATH.exists():
+    if not mc.source_path().exists():
         st.info("No validation pack yet. Build it with `python3 scripts/validate_exposure_cap.py` "
                 "and this page fills in.")
         tab_backtest(len(df))
         return
-    mtime = mc.PACK_PATH.stat().st_mtime
+    mtime = mc.source_path().stat().st_mtime
     f = _mc_pack(mtime)
     built = datetime.fromtimestamp(mtime).strftime("%-d %b %Y")
     seasons = sorted(f["Season"].unique())
@@ -3280,6 +3318,9 @@ def tab_model_check_calibration(df) -> None:
     seas = mc.season_table(f)
     full = seas[seas["n"] >= 300]
     beat = int((full["brier_model"] < full["brier_market"]).sum())
+    _scene(scenes.honesty(*mc.bet_zone(f)))
+    if not _detail("modelcheck", "Show the charts"):
+        return
 
     st.markdown(
         f'<div class="md-summary"><div><div class="md-sum-lbl">Out-of-sample matches</div>'
@@ -3287,10 +3328,10 @@ def tab_model_check_calibration(df) -> None:
         f'<div><div class="md-sum-lbl">Seasons</div><div class="md-sum-val">{seasons[0]} to {seasons[-1]}</div></div>'
         f'<div><div class="md-sum-lbl">Draws: model v actual</div><div class="md-sum-val">'
         f'{f["p_d"].mean():.1%} v {f["drew"].mean():.1%}</div></div>'
-        f'<div><div class="md-sum-lbl">Seasons beating the close</div><div class="md-sum-val">{beat} of {len(full)}</div></div>'
+        f'<div><div class="md-sum-lbl">Seasons sharper than the closing market</div><div class="md-sum-val">{beat} of {len(full)}</div></div>'
         f'<div class="md-sum-note">Every probability here is the full live model before calibration '
-        f'(the raw number the 30% floor gates), fitted only on matches before each season. '
-        f'Pack built {built}; rebuild with scripts/validate_exposure_cap.py to add recent matches.</div></div>',
+        f'(the raw number the 30% floor gates), refitted before every gameweek as the live app does. '
+        f'Built {built} from matches to {f["Date"].max():%-d %b %Y}; scripts/build_model_check.py adds recent ones.</div></div>',
         unsafe_allow_html=True)
 
     _section_header("When the model says X% draw, how often is it a draw?",
@@ -3321,12 +3362,13 @@ def tab_model_check_calibration(df) -> None:
         f'<div class="scan-explainer">Read it this way: in the <b>{worst["bin"]}</b> band the model '
         f'averaged <b>{worst["predicted"]:.0%}</b> and <b>{worst["actual"]:.0%}</b> of those matches were '
         f'draws (90% range {worst["lo"]:.0%} to {worst["hi"]:.0%}). Where the dot sits below the line the '
-        f'raw model is too keen on the draw; the live calibrator and the gates exist to absorb that.</div>',
+        f'raw model is too keen on the draw; the betting gates exist to absorb that.</div>',
         unsafe_allow_html=True)
 
     _section_header("Where the edge sits",
-                    "£1 on every draw in each band, settled at the Pinnacle closing price. The close "
-                    "is harder than the price actually taken, so read the pattern, not the size.")
+                    "£1 on every draw in each band, settled at the closing price (Pinnacle, or Betfair for "
+                    "2026-27). The close is harder than the price actually taken, so read the pattern, "
+                    "not the size.")
     e = edge.copy()
     fig2 = go.Figure(go.Bar(
         x=e["bin"], y=e["roi"],
@@ -3351,11 +3393,11 @@ def tab_model_check_calibration(df) -> None:
 
     _section_header("Season by season",
                     "Draw Brier score: lower is better. The market column is the Pinnacle close, "
-                    "missing for 2026-27 because football-data stopped publishing it.")
+                    "or Betfair's for 2026-27.")
     rows = "".join(
         f'<tr><td>{r.season}</td><td class="num">{r.n}</td><td class="num">{r.draw_rate:.1%}</td>'
         f'<td class="num">{r.model_mean:.1%}</td><td class="num">{r.brier_model:.3f}</td>'
-        f'<td class="num">{"–" if pd.isna(r.brier_market) else f"{r.brier_market:.3f}"}</td>'
+        f'<td class="num">{"no data" if pd.isna(r.brier_market) else f"{r.brier_market:.3f}"}</td>'
         f'<td>{_sharper(r)}</td></tr>'
         for r in seas.itertuples())
     st.markdown(
@@ -3363,9 +3405,9 @@ def tab_model_check_calibration(df) -> None:
         '<th>Model mean</th><th>Brier model</th><th>Brier market</th><th>Sharper</th></tr></thead>'
         f'<tbody>{rows}</tbody></table></div>', unsafe_allow_html=True)
 
-    _section_header("Draw rate over the last 76 matches",
-                    "The live calibrator refits on a trailing 40-week window, so when this line runs "
-                    "hot it lifts every draw probability. The dotted line is the long-run 22%.")
+    _section_header("Draw rate, 76 matches at a time",
+                    "How often matches have really been drawn lately, against what the model expected. "
+                    "The dotted line is the long-run 22%.")
     rr = mc.rolling_draw_rate(f)
     # Break the lines over each summer instead of drawing a flat bridge.
     gap = rr["Date"].diff().dt.days > 30
@@ -3448,7 +3490,7 @@ def tab_backtest(df_hash: int):
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown(
-        '<p style="font-size:0.78rem;color:#b8c0d0;text-align:center;">'
+        '<p style="font-size:0.8rem;color:#b8c0d0;text-align:center;">'
         'Table baseline = always predict the higher-placed team wins (home wins ties). '
         'Green = beats the table baseline. '
         'Brier: lower is better (0 = perfect, 0.33 = random).</p>',
@@ -3479,7 +3521,7 @@ def tab_backtest(df_hash: int):
             <td style="font-weight:700">{row['Away']}</td>
             <td style="color:#aab">{row['Actual']}</td>
             <td>
-                <span style="color:#b8c0d0;font-size:0.78rem">{pos_str}</span><br>
+                <span style="color:#b8c0d0;font-size:0.8rem">{pos_str}</span><br>
                 <span class="{t_cls}">{t_icon} {"–" if _no_table else row['Table_Pred']}</span>
             </td>
             <td>
@@ -3507,7 +3549,7 @@ def tab_backtest(df_hash: int):
     st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
 
     # ── Reliability diagram ────────────────────────────────────────────────
-    st.markdown('<p class="section-label">📐  Model Calibration — Reliability Diagram</p>',
+    st.markdown('<p class="section-label">Model Calibration — Reliability Diagram</p>',
                 unsafe_allow_html=True)
     st.markdown(
         '<p style="font-size:0.8rem;color:#b8c0d0;margin-bottom:1.2rem">'
@@ -3640,7 +3682,7 @@ def tab_backtest(df_hash: int):
     # ── Diagnostics matrix — where does the draw model bleed? ─────────────
     if "_dc_d" in bt.columns and "_act_d" in bt.columns:
         st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
-        st.markdown('<p class="section-label">🔎  DIAGNOSTICS MATRIX · DRAW MODEL RESIDUALS</p>',
+        st.markdown('<p class="section-label">DIAGNOSTICS MATRIX · DRAW MODEL RESIDUALS</p>',
                     unsafe_allow_html=True)
         st.markdown(
             '<p style="font-size:0.82rem;color:#b8c0d0;margin-bottom:1rem">'
@@ -3738,7 +3780,7 @@ def tab_backtest(df_hash: int):
                               .reset_index())
                 _render_bucket(agg, "odds_bucket", "Pinnacle Close (Draw)")
                 st.markdown(
-                    '<p style="font-size:0.78rem;color:#b8c0d0;text-align:center;margin-top:0.4rem">'
+                    '<p style="font-size:0.8rem;color:#b8c0d0;text-align:center;margin-top:0.4rem">'
                     'Practitioner literature flags the <b style="color:#ffd600">3.20-3.60</b> '
                     'closing-odds bucket as the historically highest-EV draw zone.</p>',
                     unsafe_allow_html=True,
@@ -3764,7 +3806,7 @@ def tab_backtest(df_hash: int):
                               .reset_index())
                 _render_bucket(agg, "xg_bucket", "Match |xG diff|")
                 st.markdown(
-                    '<p style="font-size:0.78rem;color:#b8c0d0;text-align:center;margin-top:0.4rem">'
+                    '<p style="font-size:0.8rem;color:#b8c0d0;text-align:center;margin-top:0.4rem">'
                     'Tight xG matchups (<0.3) are the canonical draw signal — empirical draw rate '
                     'should exceed model prediction here if the model is under-weighting parity.</p>',
                     unsafe_allow_html=True,
@@ -3829,7 +3871,7 @@ def tab_backtest(df_hash: int):
     # to score an equaliser than a level team is to score a winner. Tests an
     # asymmetry that math models miss because of point-value incentives.
     st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
-    st.markdown('<p class="section-label">⚽  RESEARCH · LATE-GAME EQUALISER ASYMMETRY</p>',
+    st.markdown('<p class="section-label">RESEARCH · LATE-GAME EQUALISER ASYMMETRY</p>',
                 unsafe_allow_html=True)
     df_eq, _ = cached_data()
     if {"HTHG", "HTAG", "FTHG", "FTAG"}.issubset(df_eq.columns):
@@ -3938,7 +3980,7 @@ def cached_season_sim(dc_hash: str, n_sims: int = 10_000, param_noise: float = 0
     return table_df, summary, len(remaining), sim_pts, fixtures_used, sim_positions
 
 
-_SIM_CACHE_DIR = Path("data/cache")
+_SIM_CACHE_DIR = preview.DATA_DIR / "cache"
 
 
 def season_sim_result(df, dc_r, param_noise: float):
@@ -3975,42 +4017,44 @@ def season_sim_result(df, dc_r, param_noise: float):
 
 
 def tab_season(df: pd.DataFrame, dc_r: dict):
-    st.markdown('<p class="section-label" style="margin-top:1rem">Season Outlook · Monte Carlo Simulation</p>',
-                unsafe_allow_html=True)
-    st.markdown(
-        '<p style="font-size:1rem;color:#c9d0dc;margin-bottom:1.5rem;line-height:1.55">'
-        'Simulates the remaining season <b>10,000 times</b> using Dixon-Coles match probabilities '
-        '(with parametric-bootstrap noise on attack/defence ratings) to estimate each team\'s '
-        'final position distribution. Elo and 5-game form trend shown alongside as supporting context.</p>',
-        unsafe_allow_html=True,
-    )
+    hero = st.container()
+    with st.expander("Change how open the race is", expanded=False):
+        st.markdown('<p class="section-label" style="margin-top:1rem">Season Outlook · Monte Carlo Simulation</p>',
+                    unsafe_allow_html=True)
+        st.markdown(
+            '<p style="font-size:1rem;color:#c9d0dc;margin-bottom:1.5rem;line-height:1.55">'
+            'Simulates the remaining season <b>10,000 times</b> using Dixon-Coles match probabilities '
+            '(with parametric-bootstrap noise on attack/defence ratings) to estimate each team\'s '
+            'final position distribution. Elo and 5-game form trend shown alongside as supporting context.</p>',
+            unsafe_allow_html=True,
+        )
 
-    # ── Rating-uncertainty slider ─────────────────────────────────────────
-    st.markdown(
-        '<p style="font-size:0.78rem;color:#c9d0dc;margin-bottom:0.3rem;font-weight:600">'
-        '⚙️  Rating uncertainty (σ)</p>',
-        unsafe_allow_html=True,
-    )
-    param_noise = st.slider(
-        label="Rating uncertainty (σ)",
-        min_value=0.02, max_value=0.30, value=0.12, step=0.01,
-        key="sim_noise",
-        label_visibility="collapsed",
-        help=(
-            "Gaussian noise injected on each team's attack/defence log-rating per simulation. "
-            "Higher σ → more race unpredictability (outsiders have realistic title chances). "
-            "Lower σ → favourites dominate. "
-            "Cross-check against bookmaker odds: if the leader's title probability looks too "
-            "certain vs the market, raise σ; if too flat, lower it."
-        ),
-    )
-    st.markdown(
-        f'<p style="font-size:0.92rem;color:#c9d0dc;margin:-0.4rem 0 1rem 0;">'
-        f'σ = <b style="color:#a78bfa;font-size:1.05rem">{param_noise:.2f}</b> '
-        f'&nbsp;·&nbsp; <b>0.05</b> ≈ very confident favourites &nbsp;·&nbsp; '
-        f'<b>0.12</b> ≈ balanced default &nbsp;·&nbsp; <b>0.25</b> ≈ wide open race</p>',
-        unsafe_allow_html=True,
-    )
+        # ── Rating-uncertainty slider ─────────────────────────────────────────
+        st.markdown(
+            '<p style="font-size:0.8rem;color:#c9d0dc;margin-bottom:0.3rem;font-weight:600">'
+            '⚙️  Rating uncertainty (σ)</p>',
+            unsafe_allow_html=True,
+        )
+        param_noise = st.slider(
+            label="Rating uncertainty (σ)",
+            min_value=0.02, max_value=0.30, value=0.12, step=0.01,
+            key="sim_noise",
+            label_visibility="collapsed",
+            help=(
+                "Gaussian noise injected on each team's attack/defence log-rating per simulation. "
+                "Higher σ → more race unpredictability (outsiders have realistic title chances). "
+                "Lower σ → favourites dominate. "
+                "Cross-check against bookmaker odds: if the leader's title probability looks too "
+                "certain vs the market, raise σ; if too flat, lower it."
+            ),
+        )
+        st.markdown(
+            f'<p style="font-size:0.92rem;color:#c9d0dc;margin:-0.4rem 0 1rem 0;">'
+            f'σ = <b style="color:#a78bfa;font-size:1.05rem">{param_noise:.2f}</b> '
+            f'&nbsp;·&nbsp; <b>0.05</b> ≈ very confident favourites &nbsp;·&nbsp; '
+            f'<b>0.12</b> ≈ balanced default &nbsp;·&nbsp; <b>0.25</b> ≈ wide open race</p>',
+            unsafe_allow_html=True,
+        )
 
     # Opens straight onto the result: simulations are saved to disk per match
     # data and sigma, so only the first visit after new results (or a new
@@ -4031,10 +4075,15 @@ def tab_season(df: pd.DataFrame, dc_r: dict):
         return
 
     st.markdown(
-        f'<p style="font-size:0.78rem;color:#b8c0d0;text-align:center;margin-bottom:1rem;">'
+        f'<p style="font-size:0.8rem;color:#b8c0d0;text-align:center;margin-bottom:1rem;">'
         f'{n_remaining} remaining fixtures · 10,000 simulations</p>',
         unsafe_allow_html=True,
     )
+    race = sim_df.sort_values("p_title", ascending=False).head(3)
+    with hero:
+        _scene(scenes.podium(
+            [(r["Team"], f"{r['p_title'] * 100:.0f}", "titles in 100 seasons") for _, r in race.iterrows()],
+            _BADGE_URL, floodlights.load_faces(), "Who wins the league?"))
     st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
 
     # ── Summary table — card-style rows with badges + Elo form ────────────
@@ -4318,7 +4367,7 @@ def tab_season(df: pd.DataFrame, dc_r: dict):
 
     # ── Team drill-down ───────────────────────────────────────────────────
     st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
-    st.markdown('<p class="section-label">🔍  Team Drill-Down</p>', unsafe_allow_html=True)
+    st.markdown('<p class="section-label">Team Drill-Down</p>', unsafe_allow_html=True)
     st.markdown(
         '<p style="font-size:0.8rem;color:#b8c0d0;margin-bottom:1rem">'
         'Pick a team to see their remaining fixtures, expected points per match, '
@@ -4354,7 +4403,7 @@ def tab_season(df: pd.DataFrame, dc_r: dict):
             </div>""", unsafe_allow_html=True)
         with c2:
             st.markdown(f"""<div class="metric-card">
-                <div class="metric-value">{p5_pts:.0f} – {p95_pts:.0f}</div>
+                <div class="metric-value">{p5_pts:.0f} to {p95_pts:.0f}</div>
                 <div class="metric-label">90% Points Range</div>
             </div>""", unsafe_allow_html=True)
         with c3:
@@ -4378,7 +4427,7 @@ def tab_season(df: pd.DataFrame, dc_r: dict):
         hist_col, fix_col = st.columns([1, 1])
 
         with hist_col:
-            st.markdown('<p class="section-label" style="font-size:0.78rem">Final Points Distribution</p>',
+            st.markdown('<p class="section-label" style="font-size:0.8rem">Final Points Distribution</p>',
                         unsafe_allow_html=True)
             fig_hist = go.Figure()
             fig_hist.add_trace(go.Histogram(
@@ -4424,7 +4473,7 @@ def tab_season(df: pd.DataFrame, dc_r: dict):
 
         # ── Remaining fixtures table — where points are gained/lost ─────
         with fix_col:
-            st.markdown('<p class="section-label" style="font-size:0.78rem">Remaining Fixtures — Expected Points</p>',
+            st.markdown('<p class="section-label" style="font-size:0.8rem">Remaining fixtures and expected points</p>',
                         unsafe_allow_html=True)
 
             # Compute expected points per remaining fixture for this team
@@ -4483,7 +4532,7 @@ def tab_season(df: pd.DataFrame, dc_r: dict):
                         <td style="font-weight:900;color:#e8eaf0;text-align:right">{f['exp_pts']:.2f}</td>
                         <td><span style="background:{tag_color}22;color:{tag_color};
                             border:1px solid {tag_color}44;border-radius:10px;padding:1px 6px;
-                            font-size:0.78rem;font-weight:700">{tag_text}</span></td>
+                            font-size:0.8rem;font-weight:700">{tag_text}</span></td>
                     </tr>"""
 
                 st.markdown(f"""<div style="overflow-x:auto;max-height:320px;overflow-y:auto">
@@ -4500,7 +4549,7 @@ def tab_season(df: pd.DataFrame, dc_r: dict):
 # Tab 3 — Last Gameweek Results
 # ─────────────────────────────────────────────────────────────────────────────
 
-GW_HISTORY_PATH = os.path.join(os.path.dirname(__file__), "data", "gameweek_history.json")
+GW_HISTORY_PATH = os.path.join(os.path.dirname(__file__), preview.DATA_DIR, "gameweek_history.json")
 
 
 def _load_gw_history() -> list:
@@ -4511,6 +4560,8 @@ def _load_gw_history() -> list:
 
 
 def _save_gw_history(history: list):
+    if preview.ACTIVE:
+        return
     os.makedirs(os.path.dirname(GW_HISTORY_PATH), exist_ok=True)
     with open(GW_HISTORY_PATH, "w") as f:
         json.dump(history, f, indent=2)
@@ -4584,7 +4635,7 @@ def _render_gw_records(records: list, date_label: str):
         if r_date != current_date:
             current_date = r_date
             st.markdown(
-                f'<p style="font-size:0.78rem;font-weight:700;color:#b8c0d0;'
+                f'<p style="font-size:0.8rem;font-weight:700;color:#b8c0d0;'
                 f'text-transform:uppercase;letter-spacing:2px;margin:0.8rem 0 0.3rem">'
                 f'{pd.to_datetime(r_date).strftime("%A %-d %B")}</p>',
                 unsafe_allow_html=True,
@@ -4671,6 +4722,31 @@ def _render_gw_records(records: list, date_label: str):
         </div>""", unsafe_allow_html=True)
 
 
+def _prediction_stamp(df, models_, elo_dict) -> str:
+    """Changes whenever a prediction could: the match data itself (a corrected
+    score or xG keeps the row count), either ratings set, Elo, or a refit."""
+    import hashlib
+    dc_r, dc_draw_r, xgb_m, _, draw_xgb_m, _ = models_
+    h = hashlib.md5(pd.util.hash_pandas_object(df, index=False).values.tobytes())
+    h.update(json.dumps([dc_r, dc_draw_r, elo_dict], sort_keys=True, default=str).encode())
+    return f"{h.hexdigest()}_{id(xgb_m)}_{id(draw_xgb_m)}"
+
+
+@st.cache_data(show_spinner=False, max_entries=8)
+def cached_matchday_predictions(pairs: tuple, stamp: str, _df, _models, _elo) -> dict:
+    """(home, away) -> (Dixon-Coles, final blend). `stamp` describes every
+    underscored argument, which Streamlit does not hash."""
+    dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc = _models
+    out = {}
+    for home, away in pairs:
+        dc, _, final = full_predict(
+            home, away, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc,
+            get_current_stats(_df, home, elo_dict=_elo),
+            get_current_stats(_df, away, elo_dict=_elo))
+        out[(home, away)] = (dc, final)
+    return out
+
+
 def tab_results(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc, teams, elo_dict):
     current_season = df["Season"].max()
     season_df = df[df["Season"] == current_season].copy()
@@ -4690,18 +4766,18 @@ def tab_results(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc, team
 
     # ── Run predictions for the latest gameweek ───────────────────────────
     prematch = md.load_prematch()
+    pairs = tuple((r["HomeTeam"], r["AwayTeam"]) for _, r in last_gw.iterrows()
+                  if r["HomeTeam"] in teams and r["AwayTeam"] in teams)
+    models_ = (dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc)
+    preds = cached_matchday_predictions(
+        pairs, _prediction_stamp(df, models_, elo_dict), df, models_, elo_dict)
     records = []
     for _, row in last_gw.iterrows():
         home, away = row["HomeTeam"], row["AwayTeam"]
         if home not in teams or away not in teams:
             continue
 
-        hs      = get_current_stats(df, home, elo_dict=elo_dict)
-        as_     = get_current_stats(df, away, elo_dict=elo_dict)
-        dc_pred, _, blended = full_predict(
-            home, away, dc_r, dc_draw_r, xgb_m, feat_cols,
-            draw_xgb_m, draw_fc, hs, as_,
-        )
+        dc_pred, blended = preds[(home, away)]
 
         p_h, p_d, p_a = blended["home_win"], blended["draw"], blended["away_win"]
         # Grade with what the model said BEFORE kickoff when it was logged.
@@ -4761,7 +4837,8 @@ def tab_results(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc, team
     if len(history) > 1:
         options = [gw["label"] for gw in history]
         options[0] = options[0] + "  (latest)"
-        sel = st.selectbox("Gameweek", options, index=0, label_visibility="collapsed")
+        sel = st.selectbox("Gameweek", options, index=0, label_visibility="collapsed",
+                           format_func=lambda x: x.replace("–", "to"))   # saved labels keep their dash
         sel_idx = next(i for i, gw in enumerate(history) if gw["label"] in sel)
         display_records = history[sel_idx]["matches"]
         display_label   = history[sel_idx]["label"]
@@ -4769,9 +4846,16 @@ def tab_results(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_fc, team
         display_records = records
         display_label   = current_label
 
+    n_draw = sum(1 for r in display_records if r["hg"] == r["ag"])
+    settled = [b for b in pf.load_portfolio()["bets"] if b.get("type") != "acca" and b["status"] in ("won", "lost")]
+    _scene(scenes.result_wall(display_records, settled, _BADGE_URL,
+                              f"{n_draw} draw{'' if n_draw == 1 else 's'} in {len(display_records)} matches"))
+    if not _detail("results", "Show how the model did, match by match"):
+        return
+
     st.markdown(
         f'<p class="section-label" style="margin-top:0.5rem">'
-        f'Gameweek · {display_label} · {len(display_records)} matches</p>',
+        f'{display_label.replace(chr(8211), "to")} · {len(display_records)} matches</p>',
         unsafe_allow_html=True,
     )
 
@@ -4798,8 +4882,7 @@ def _render_gw_bets(records: list[dict]) -> None:
         return
     dates = {r["date"] for r in records}
     lines = []
-    for name, p, accent in (("Main", pf.load_portfolio(), "#7ea2ff"),
-                            ("Mock Two", pf.load_portfolio_two(), "#b39dff")):
+    for name, p, accent in (("Our bets", pf.load_portfolio(), "#7ea2ff"),):
         bets = [b for b in p["bets"] if b.get("type") != "acca"
                 and str(b.get("date"))[:10] in dates and b["status"] in ("won", "lost")]
         if not bets:
@@ -4820,7 +4903,7 @@ def _render_gw_bets(records: list[dict]) -> None:
             f'<span class="gwb-stat"><b>{won}</b> of {len(bets)} won · model expected <b>{exp:.1f}</b></span>'
             f'<span class="gwb-stat" style="color:{"#00e676" if pl >= 0 else "#ff6fa1"}"><b>{md.fmt_money(pl)}</b></span>'
             f'<span class="gwb-stat">CLV {"–" if med is None else f"{med:+.1f}%"}</span></div>{rows}</div>')
-    st.markdown('<p class="section-label">💰 Bets on this gameweek</p>', unsafe_allow_html=True)
+    st.markdown('<p class="section-label">Bets on this gameweek</p>', unsafe_allow_html=True)
     if not lines:
         st.markdown('<div class="scan-explainer">No bets settled on this gameweek.</div>',
                     unsafe_allow_html=True)
@@ -5241,7 +5324,7 @@ def _render_clv_trend(port: dict, key_prefix: str = "") -> None:
         st.markdown(
             f'<div style="padding:0.6rem 1rem;margin-top:0.5rem;'
             f'background:rgba(124,77,255,0.04);border-left:3px solid {color};'
-            f'border-radius:6px;font-size:0.78rem;color:#e8eaf0">{msg}</div>',
+            f'border-radius:6px;font-size:0.8rem;color:#e8eaf0">{msg}</div>',
             unsafe_allow_html=True,
         )
 
@@ -5332,30 +5415,9 @@ def tab_elo(df: pd.DataFrame, teams: list) -> None:
         st.warning("No Elo data available — check the match dataset.")
         return
 
-    # ── Header summary ──────────────────────────────────────────────────
-    top, mid, bot = rows[0], rows[len(rows)//2], rows[-1]
-    st.markdown(
-        f'<div style="padding:1rem 1.3rem;margin-bottom:1.3rem;'
-        f'border-radius:14px;'
-        f'background:linear-gradient(135deg,rgba(124,77,255,0.10),rgba(0,229,255,0.04));'
-        f'border:1px solid rgba(124,77,255,0.25)">'
-        f'<div style="font-size:0.86rem;letter-spacing:3px;color:#a78bfa;'
-        f'font-weight:700;text-transform:uppercase;margin-bottom:0.5rem">'
-        f'📈  LIVE PREMIER LEAGUE ELO</div>'
-        f'<div style="display:flex;gap:2rem;flex-wrap:wrap;font-size:0.86rem;color:#e8eaf0">'
-        f'<div><span style="color:#c9d0dc">League leader:</span> '
-        f'<b style="color:#00e676">{top["team"]}</b> ({top["elo"]:.0f})</div>'
-        f'<div><span style="color:#c9d0dc">Median:</span> '
-        f'<b>{mid["team"]}</b> ({mid["elo"]:.0f})</div>'
-        f'<div><span style="color:#c9d0dc">Bottom:</span> '
-        f'<b style="color:#ff6fa1">{bot["team"]}</b> ({bot["elo"]:.0f})</div>'
-        f'<div><span style="color:#c9d0dc">Spread:</span> '
-        f'<b>{top["elo"]-bot["elo"]:.0f}</b> Elo points</div>'
-        f'<div><span style="color:#c9d0dc">As of:</span> '
-        f'<b>{max_date.date()}</b></div>'
-        f'</div></div>',
-        unsafe_allow_html=True,
-    )
+    _scene(scenes.podium(
+        [(r["team"], f"{r['elo']:.0f}", f"rating, {r['delta_w']:+.0f} this week") for r in rows[:3]],
+        _BADGE_URL, floodlights.load_faces(), "The strongest teams right now"))
 
     # ── Table styling ──────────────────────────────────────────────────
     st.markdown("""
@@ -5371,7 +5433,7 @@ def tab_elo(df: pd.DataFrame, teams: list) -> None:
     }
     .elo-row:hover { background: rgba(124,77,255,0.06); }
     .elo-row.header {
-        font-size: 0.78rem; letter-spacing: 2px; color: #b8c0d0;
+        font-size: 0.8rem; letter-spacing: 2px; color: #b8c0d0;
         font-weight: 700; text-transform: uppercase;
         border-bottom: 1px solid #2d3148;
     }
@@ -5398,7 +5460,7 @@ def tab_elo(df: pd.DataFrame, teams: list) -> None:
         }
         .elo-row > :nth-child(6),
         .elo-row > :nth-child(7) { display: none; }
-        .elo-row.header { font-size: 0.78rem; letter-spacing: 1.2px; }
+        .elo-row.header { font-size: 0.8rem; letter-spacing: 1.2px; }
         .elo-team { font-size: 0.86rem; }
         .elo-badge img { width: 32px; height: 32px; }
     }
@@ -5577,18 +5639,15 @@ def tab_team_deepdive(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
     # Portfolio bets involving this team
     try:
         main_p = pf.load_portfolio()
-        mt_p   = pf.load_portfolio_two()
     except Exception:
         main_p = {"bets": []}
-        mt_p   = {"bets": []}
 
     def _team_bets(p_bets):
         return [b for b in p_bets
                 if b.get("type") != "acca"
                 and (b.get("home") == sel or b.get("away") == sel)]
     main_bets = _team_bets(main_p.get("bets", []))
-    mt_bets   = _team_bets(mt_p.get("bets", []))
-    all_bets  = [(b, "Main") for b in main_bets] + [(b, "Mock 2") for b in mt_bets]
+    all_bets  = [(b, "Main") for b in main_bets]
 
     # Lifetime stats
     settled_bets = [(b, src) for b, src in all_bets if b["status"] in ("won", "lost")]
@@ -5599,41 +5658,13 @@ def tab_team_deepdive(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
     median_clv = (np.median(clv_vals) * 100) if clv_vals else None
     pending_bets_team = [(b, src) for b, src in all_bets if b["status"] == "pending"]
 
-    # ── Hero card with badge + stats ─────────────────────────────────────
-    badge_url = _BADGE_URL.get(sel, "")
-    spark_svg = _elo_sparkline_svg(elo_form_5g, width=140, height=40) if len(elo_form_5g) >= 2 else ""
-    delta_col = "#00e676" if delta_5g > 5 else ("#ff6fa1" if delta_5g < -5 else "#c9d0dc")
-    delta_arrow = "▲" if delta_5g > 0 else ("▼" if delta_5g < 0 else "→")
-
-    st.markdown(f"""
-    <div class="td-hero">
-      <div class="td-hero-badge">
-        {f'<img class="team-badge" src="{badge_url}" />' if badge_url else ''}
-      </div>
-      <div class="td-hero-body">
-        <div class="td-hero-name">{sel}</div>
-        <div class="td-hero-stats">
-          <div class="td-stat"><div class="td-stat-lbl">POSITION</div>
-              <div class="td-stat-val">#{cur_pos}</div></div>
-          <div class="td-stat"><div class="td-stat-lbl">POINTS</div>
-              <div class="td-stat-val">{cur_pts}</div></div>
-          <div class="td-stat"><div class="td-stat-lbl">PLAYED</div>
-              <div class="td-stat-val">{cur_played}</div></div>
-          <div class="td-stat"><div class="td-stat-lbl">GD</div>
-              <div class="td-stat-val">{cur_gd:+d}</div></div>
-          <div class="td-stat"><div class="td-stat-lbl">ELO</div>
-              <div class="td-stat-val">{elo_now:.0f}</div></div>
-          <div class="td-stat td-stat-form"><div class="td-stat-lbl">FORM (5G)</div>
-              <div class="td-stat-val" style="color:{delta_col}">{delta_arrow} {abs(delta_5g):.0f}</div>
-              <div class="td-stat-spark">{spark_svg}</div></div>
-        </div>
-      </div>
-    </div>
-    """, unsafe_allow_html=True)
+    _ord = "th" if 10 <= cur_pos % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(cur_pos % 10, "th")
+    _scene(scenes.club(sel, f"{cur_pos}{_ord}, {cur_pts} points from {cur_played}. Goal difference {cur_gd:+d}. Rating {elo_now:.0f}.",
+                       [r["result"] for r in last5_results], _BADGE_URL, floodlights.load_faces()))
 
     # ── Last 5 results strip ─────────────────────────────────────────────
     if last5_results:
-        st.markdown('<p class="section-label">📋 RECENT FORM (LAST 5)</p>',
+        st.markdown('<p class="section-label">RECENT FORM (LAST 5)</p>',
                     unsafe_allow_html=True)
         chips = []
         for r in last5_results:
@@ -5663,7 +5694,7 @@ def tab_team_deepdive(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                                draw_fc, teams, elo_dict)
     _next_q = [q for q in _md_state["preds"] if sel in (q["home"], q["away"])]
     if _next_q:
-        st.markdown('<p class="section-label">📅 NEXT MATCH · MODEL AND MARKET</p>',
+        st.markdown('<p class="section-label">NEXT MATCH · MODEL AND MARKET</p>',
                     unsafe_allow_html=True)
         for q in _next_q:
             _fixture_card(q, _md_state, key="td")
@@ -5671,7 +5702,7 @@ def tab_team_deepdive(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
         fixture_predictions = [fp for fp in fixture_predictions
                                if (fp["home"], fp["away"]) not in _shown]
     if fixture_predictions:
-        st.markdown('<p class="section-label">📅 LATER FIXTURES · MODEL PREDICTIONS</p>',
+        st.markdown('<p class="section-label">LATER FIXTURES · MODEL PREDICTIONS</p>',
                     unsafe_allow_html=True)
         for fp in fixture_predictions:
             h, a = fp["home"], fp["away"]
@@ -5720,7 +5751,7 @@ def tab_team_deepdive(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
 
     # ── Portfolio history involving this team ────────────────────────────
     if all_bets:
-        st.markdown('<p class="section-label">💰 PORTFOLIO BETS · ALL-TIME</p>',
+        st.markdown('<p class="section-label">PORTFOLIO BETS · ALL-TIME</p>',
                     unsafe_allow_html=True)
         # Stats row
         clv_col = "#00e676" if (median_clv or 0) >= 1 else (
@@ -5737,7 +5768,7 @@ def tab_team_deepdive(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
           <div class="td-stat-card">
             <div class="td-stat-lbl">P&amp;L</div>
             <div class="td-stat-val" style="color:{pl_col}">{md.fmt_money(total_pl)}</div>
-            <div class="td-stat-sub">all bets, all portfolios</div>
+            <div class="td-stat-sub">all bets</div>
           </div>
           <div class="td-stat-card">
             <div class="td-stat-lbl">MEDIAN CLV</div>
@@ -6090,7 +6121,7 @@ def _render_bankroll_chart(port: dict, pending_bets: list, bankroll: float, *,
             _lo, _hi = min(_all_y), max(_all_y)
             _pad = (_hi - _lo) * 0.06
             _ends = [(best_y[-1], "#00e676", "If all win"),
-                     (exp_y[-1], "#00e5ff", "Expected"),
+                     (exp_y[-1], "#00e5ff", "Model expects"),
                      (worst_y[-1], "#ff4081", "If all lose")]
             _shifts = spread_label_shifts([e[0] for e in _ends],
                                           _lo - _pad, _hi + _pad,
@@ -6313,11 +6344,11 @@ def _render_risk_edge_strip(p: dict) -> None:
     ]
     html = "".join(f'<div class="rk-tile"><div class="ch-lbl">{a}</div><div class="rk-val">{b}</div>'
                    f'<div class="ch-sub2">{c}</div></div>' for a, b, c in tiles)
-    clv_tile = (f'<div class="rk-tile rk-clv"><div class="ch-lbl">CLV, running average</div>'
+    clv_tile = (f'<div class="rk-tile rk-clv"><div class="ch-lbl">Average CLV, over time</div>'
                 f'<div class="rk-val">{(r["clv_cum"][-1] * 100 if r["clv_cum"] else 0):+.1f}%</div>'
                 f'<div class="ch-sub2">{r["clv_pos"]:.0%} of {r["clv_n"]} bets beat the close</div>'
                 f'<div>{spark}</div></div>')
-    st.markdown('<p class="section-label">📏  RISK AND EDGE</p><div class="rk-strip">'
+    st.markdown('<p class="section-label">RISK AND EDGE</p><div class="rk-strip">'
                 + html + clv_tile + '</div>', unsafe_allow_html=True)
 
 
@@ -6382,7 +6413,7 @@ def _bet_history(port: dict, key: str, title: str) -> None:
     settled_hist = [b for b in port["bets"]
                     if b["status"] in ("won", "lost") and b.get("type") != "acca"]
     if settled_hist:
-        st.markdown(f'<p class="section-label">📋  {title}</p>',
+        st.markdown(f'<p class="section-label">{title}</p>',
                     unsafe_allow_html=True)
 
         # Build numbered rows in chronological order so bet # matches the chart,
@@ -6415,12 +6446,12 @@ def _bet_history(port: dict, key: str, title: str) -> None:
                         if won else
                         f'<span class="bh-result bh-lost">❌ LOST</span>')
             if b.get("provisional"):
-                res_html += ('<span style="display:block;margin-top:4px;font-size:0.78rem;'
+                res_html += ('<span style="display:block;margin-top:4px;font-size:0.8rem;'
                              'color:#ffd600" title="Settled from ESPN\'s score. '
                              'football-data.co.uk confirms or corrects it when it '
                              'publishes the result.">provisional · ESPN</span>')
             elif b.get("resettled_from"):
-                res_html += ('<span style="display:block;margin-top:4px;font-size:0.78rem;'
+                res_html += ('<span style="display:block;margin-top:4px;font-size:0.8rem;'
                              'color:#ff6fa1" title="ESPN and football-data.co.uk '
                              'disagreed; football-data\'s result was used.">'
                              f'corrected (was {b["resettled_from"]})</span>')
@@ -6517,7 +6548,7 @@ def _clv_section(port: dict, df) -> None:
     _clv = pf.clv_summary(port)
     _drift = pf.compute_brier_drift(port)
     _rolling = pf.clv_rolling(port, windows=(5, 10, 20))
-    st.markdown('<p class="section-label">📐  SHARPNESS · CLV vs the closing price</p>',
+    st.markdown('<p class="section-label">SHARPNESS · CLV vs the closing price</p>',
                 unsafe_allow_html=True)
 
     if _clv["n"] == 0:
@@ -6852,7 +6883,7 @@ def _clv_section(port: dict, df) -> None:
         st.markdown(
             f'<div style="padding:0.55rem 1rem;margin-top:0.5rem;'
             f'background:rgba(124,77,255,0.05);'
-            f'border-left:3px solid {_drift_col};border-radius:6px;font-size:0.78rem;color:#e8eaf0">'
+            f'border-left:3px solid {_drift_col};border-radius:6px;font-size:0.8rem;color:#e8eaf0">'
             f'{_drift_msg.format(_delta)} '
             f'&nbsp;·&nbsp; <span style="color:#b8c0d0">recent {_drift["n_recent"]} vs '
             f'baseline {_drift["n_baseline"]} bets</span></div>',
@@ -7003,7 +7034,7 @@ def _fixture_card_html(q: dict, v_main: dict | None, v_mt: dict | None,
     return html
 
 
-def _fixture_card(q: dict, state: dict, key: str, lines: tuple = ("main", "mt")) -> None:
+def _fixture_card(q: dict, state: dict, key: str, lines: tuple = ("main",)) -> None:
     """Render one fixture card plus its Open-in-Predict link."""
     k = (q["home"], q["away"])
     st.markdown(_fixture_card_html(q, state["verdicts"]["main"].get(k),
@@ -7054,48 +7085,6 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
     _track_settings_change("main", port)
     _t_over, _t_open, _t_hist, _t_set = st.tabs(
         ["Overview", "Open bets and next matchday", "History and CLV", "Settings and research"])
-
-    with _t_over:
-        # ── Main vs Mock Two at a glance — the A/B story, surfaced up front ──
-        try:
-            _ab_mt = pf.load_portfolio_two()
-            _ab_mt_s = pf.portfolio_stats(_ab_mt)
-            _ab_mn_clv = (pf.clv_summary(port).get("median_clv") or 0) * 100
-            _ab_mt_clv = (pf.clv_summary(_ab_mt).get("median_clv") or 0) * 100
-
-            def _ab_half(label, color, s, clv_v):
-                pcol = "#00e676" if s["profit"] >= 0 else "#ff6fa1"
-                return (
-                    f'<div style="flex:1;min-width:230px">'
-                    f'<div style="font-size:0.78rem;letter-spacing:1.8px;font-weight:800;'
-                    f'color:{color}">{label}</div>'
-                    f'<div style="font-size:1.25rem;font-weight:900;color:#e8eaf0">'
-                    f'£{s["bankroll"]:,.0f} '
-                    f'<span style="font-size:0.84rem;color:{pcol}">'
-                    f'{md.fmt_money(s["profit"])}</span></div>'
-                    f'<div style="font-size:0.78rem;color:#c9d0dc">'
-                    f'ROI {s["roi"]:+.1f}% · {s["n_settled"]} bets · '
-                    f'win {s["win_rate"]:.0f}% · CLV {clv_v:+.2f}%</div></div>'
-                )
-
-            _ab_c1, _ab_c2 = st.columns([8, 2])
-            with _ab_c1:
-                st.markdown(
-                    '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;'
-                    'padding:0.8rem 1.1rem;background:#11162a;border:1px solid #1c2440;'
-                    'border-radius:14px;margin-bottom:0.6rem;'
-                    'animation:fadeInUp 0.5s cubic-bezier(.22,.61,.36,1) both">'
-                    + _ab_half("MAIN", "#7ea2ff", stats, _ab_mn_clv)
-                    + '<div style="font-size:0.84rem;color:#b8c0d0;font-weight:900">vs</div>'
-                    + _ab_half("MOCK TWO", "#b39dff", _ab_mt_s, _ab_mt_clv)
-                    + '</div>',
-                    unsafe_allow_html=True,
-                )
-            with _ab_c2:
-                # The page-level Main / Mock Two switch replaced the jump button.
-                pass
-        except Exception:
-            pass
 
     with _t_set:
         # ── Status chip — current config at a glance ─────────────────────────
@@ -7152,7 +7141,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
                              "calibrator touches it. 0 = off. Validated at 30% on 22 Sep 2026: "
                              "worst season -6.3k -> -2.1k, max drawdown 83% -> 66%.")
                     st.markdown(
-                        f'<div style="font-size:0.78rem;color:#c9d0dc;line-height:1.5">'
+                        f'<div style="font-size:0.8rem;color:#c9d0dc;line-height:1.5">'
                         f'📋 A bet must clear: probability ≥ <b style="color:#a78bfa">{new_min_prob}%</b> '
                         f'AND EV ≥ <b style="color:#a78bfa">+{new_min_ev}%</b>'
                         + (f' AND raw draw ≥ <b style="color:#a78bfa">{new_raw_floor}%</b>' if new_raw_floor else '')
@@ -7251,7 +7240,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
                 st.markdown(
                     '<div style="margin-top:0.7rem;padding-top:0.5rem;'
                     'border-top:1px dashed rgba(0,229,255,0.20);'
-                    'font-size:0.78rem;font-weight:800;letter-spacing:1.4px;'
+                    'font-size:0.8rem;font-weight:800;letter-spacing:1.4px;'
                     'text-transform:uppercase;color:#00e5ff">'
                     '🎯 ELO-profile filter (Mock Two grid winner: min team ELO 1500)'
                     '</div>', unsafe_allow_html=True,
@@ -7330,7 +7319,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
                 if new_auto_enabled:
                     st.markdown(
                         f'<div style="padding:0.5rem 0.8rem;background:rgba(0,230,118,0.06);'
-                        f'border-left:3px solid #00e676;border-radius:6px;font-size:0.78rem;color:#e8eaf0">'
+                        f'border-left:3px solid #00e676;border-radius:6px;font-size:0.8rem;color:#e8eaf0">'
                         f'✅ Auto-bet ON — will place Kelly bets when EV ≥ +{new_auto_thresh}%, '
                         f'prob ≥ {new_min_prob}% (or per-market overrides), market in '
                         f'{{{", ".join(_new_auto_mkts) or "(none)"}}}, plus filters.</div>',
@@ -7361,7 +7350,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
                     _usage_pct = _usage["count"] / _usage["cap"] * 100 if _usage["cap"] > 0 else 0
                     _usage_col = "#00e676" if _usage_pct < 50 else ("#ffd600" if _usage_pct < 80 else "#ff6fa1")
                     st.markdown(
-                        f'<div style="font-size:0.78rem;color:#c9d0dc;padding-top:0.5rem">'
+                        f'<div style="font-size:0.8rem;color:#c9d0dc;padding-top:0.5rem">'
                         f'<span style="color:{_usage_col};font-weight:700">'
                         f'📊 {_usage["count"]}/{_usage["cap"]} calls this month '
                         f'({_usage["remaining"]} left)</span> · Cache: {pf._CACHE_HOURS}h</div>',
@@ -7554,12 +7543,12 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
         with c2: st.markdown(_stat(str(stats["n_settled"]), "SETTLED"), unsafe_allow_html=True)
         with c3: st.markdown(_stat(f"{stats['win_rate']:.0f}%", "WIN RATE"), unsafe_allow_html=True)
         with c4: st.markdown(_stat(f"{sign}{roi:.1f}%", "ROI", roi_col), unsafe_allow_html=True)
-        with c5: st.markdown(_stat(f"+{stats['avg_ev_pct']:.1f}%" if stats["avg_ev_pct"] >= 0 else f"{stats['avg_ev_pct']:.1f}%", "AVG MODEL EV", ev_col), unsafe_allow_html=True)
+        with c5: st.markdown(_stat(f"+{stats['avg_ev_pct']:.1f}%" if stats["avg_ev_pct"] >= 0 else f"{stats['avg_ev_pct']:.1f}%", "MODEL EXPECTED", ev_col), unsafe_allow_html=True)
 
         st.markdown('<div class="divider" style="margin:1.2rem 0"></div>', unsafe_allow_html=True)
 
         # ── Bankroll chart (full width) ───────────────────────────────────────
-        st.markdown('<p class="section-label">📈  BANKROLL HISTORY</p>', unsafe_allow_html=True)
+        st.markdown('<p class="section-label">BANKROLL HISTORY</p>', unsafe_allow_html=True)
         _bankroll_chart_scopes(port, pending_bets, bankroll)
 
         _render_risk_edge_strip(port)
@@ -7570,7 +7559,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
         pending_accas   = [b for b in pending_bets if b.get("type") == "acca"]
 
         st.markdown('<div class="divider" style="margin:1.5rem 0 1rem"></div>', unsafe_allow_html=True)
-        st.markdown('<p class="section-label">⏳  PENDING BETS · Singles</p>', unsafe_allow_html=True)
+        st.markdown('<p class="section-label">PENDING BETS · Singles</p>', unsafe_allow_html=True)
 
         if pending_singles:
             mkt_colors = {"H": "#3d6eff", "D": "#ffd600", "A": "#ff4081",
@@ -7602,7 +7591,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
         # no gates, so it offered home/away/over "value" with Kelly stakes the
         # strategy never places, and draws that fail the raw floor. Verdicts now
         # come from matchday_state, a dry run of the real auto-bet.
-        st.markdown('<p class="section-label">📡  NEXT MATCHDAY · WHAT MAIN WOULD BET</p>',
+        st.markdown('<p class="section-label">NEXT MATCHDAY · WHAT MAIN WOULD BET</p>',
                     unsafe_allow_html=True)
         _mk = " and ".join(md.MARKET_LABELS.get(m, m) for m in settings.get("auto_markets", []))
         st.markdown(
@@ -7688,12 +7677,12 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
                         ev_color = "#00e676" if ev_val >= min_ev else ("#ffd600" if ev_val >= 0 else "#ff6fa1")
                         st.markdown(f"""
                         <div style="padding-top:0.25rem">
-                            <div style="font-size:0.78rem;color:#b8c0d0;text-transform:uppercase;letter-spacing:1px">Model EV</div>
+                            <div style="font-size:0.8rem;color:#b8c0d0;text-transform:uppercase;letter-spacing:1px">Model EV</div>
                             <div style="font-size:1.5rem;font-weight:800;color:{ev_color}">
                                 {"+" if ev_val >= 0 else ""}{ev_val*100:.1f}%
                             </div>
-                            <div style="font-size:0.78rem;color:#b8c0d0">Kelly: £{kelly_rec:.0f}</div>
-                            <div style="font-size:0.78rem;color:#b8c0d0">Implied: {pf.implied_prob(odds_inp)*100:.1f}%</div>
+                            <div style="font-size:0.8rem;color:#b8c0d0">Kelly: £{kelly_rec:.0f}</div>
+                            <div style="font-size:0.8rem;color:#b8c0d0">Implied: {pf.implied_prob(odds_inp)*100:.1f}%</div>
                         </div>""", unsafe_allow_html=True)
 
                     if ev_val < 0:
@@ -7879,7 +7868,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
             st.markdown(
                 '<div style="margin:0.7rem 0 0.4rem;padding-top:0.6rem;'
                 'border-top:1px dashed rgba(0,229,255,0.25);'
-                'font-size:0.78rem;font-weight:800;letter-spacing:1.4px;'
+                'font-size:0.8rem;font-weight:800;letter-spacing:1.4px;'
                 'text-transform:uppercase;color:#00e5ff">'
                 '🧠 Optional escape-hatch filters (defaults match saved live settings)'
                 '</div>', unsafe_allow_html=True,
@@ -7918,7 +7907,7 @@ def tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m
 
             # ELO-profile filter row
             st.markdown(
-                '<div style="margin-top:0.7rem;font-size:0.78rem;font-weight:700;'
+                '<div style="margin-top:0.7rem;font-size:0.8rem;font-weight:700;'
                 'color:#a78bfa">🎯 ELO-profile filter (Mock Two grid winner: 1500)</div>',
                 unsafe_allow_html=True,
             )
@@ -8281,7 +8270,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
         main_clv   = pf.clv_summary(main_port)
         mt_clv     = pf.clv_summary(port2)
 
-        st.markdown('<p class="section-label">⚖️  A/B Compare · Main vs Research-Track</p>',
+        st.markdown('<p class="section-label">A/B Compare · Main vs Research-Track</p>',
                     unsafe_allow_html=True)
         cmp_cols = st.columns(2)
         for col, label, color, st_dict, cl_dict, port_dict, accent in [
@@ -8333,7 +8322,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
             )
             sample_msg = (f"Both portfolios still small-sample — verdict needs ≥50 settled bets to mean much."
                           if min(mt_stats["n_settled"], main_stats["n_settled"]) < 50
-                          else "Sample is large enough to read directionally.")
+                          else "Too few bets to tell yet: a gap this size can be luck.")
             st.markdown(
                 f'<div style="padding:0.7rem 1rem;margin-top:0.6rem;'
                 f'background:rgba(124,77,255,0.06);border-left:3px solid {verd_col};'
@@ -8398,7 +8387,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                 st.markdown(
                     '<table style="width:100%;font-size:0.86rem;color:#cdd;'
                     'border-collapse:collapse;font-variant-numeric:tabular-nums">'
-                    '<thead><tr style="color:#a78bfa;font-size:0.78rem;letter-spacing:1.2px">'
+                    '<thead><tr style="color:#a78bfa;font-size:0.8rem;letter-spacing:1.2px">'
                     '<th style="text-align:left;padding-bottom:0.4rem">TEAM</th>'
                     '<th style="text-align:right">N</th>'
                     '<th style="text-align:right">P&amp;L</th>'
@@ -8406,7 +8395,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                     f'<tbody>{_rows}</tbody></table>', unsafe_allow_html=True,
                 )
                 st.markdown(
-                    '<p style="font-size:0.78rem;color:#c9d0dc;margin-top:0.6rem">'
+                    '<p style="font-size:0.8rem;color:#c9d0dc;margin-top:0.6rem">'
                     'These six teams alone leaked <b style="color:#ff6fa1">−£77.4k</b> '
                     "of the 52-week sample. Worth filtering on paper — but the "
                     "rolling team-ROI filter <i>failed walk-forward</i> "
@@ -8432,10 +8421,10 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                 for entry in _phase4_top:
                     tag = entry[4] if len(entry) > 4 else ""
                     tag_html = (f'<span style="color:#00e676;font-weight:700;'
-                                f'font-size:0.78rem;margin-left:0.3rem">{tag}</span>'
+                                f'font-size:0.8rem;margin-left:0.3rem">{tag}</span>'
                                 if tag else "")
                     _rows4 += (
-                        f'<tr><td style="font-size:0.78rem">{entry[0]}{tag_html}</td>'
+                        f'<tr><td style="font-size:0.8rem">{entry[0]}{tag_html}</td>'
                         f'<td style="text-align:right;color:#00e676">£{entry[1]:,.0f}</td>'
                         f'<td style="text-align:right">{entry[2]:.1f}%</td>'
                         f'<td style="text-align:right;color:#a78bfa">+{entry[3]}%</td></tr>'
@@ -8443,7 +8432,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                 st.markdown(
                     '<table style="width:100%;font-size:0.86rem;color:#cdd;'
                     'border-collapse:collapse;font-variant-numeric:tabular-nums">'
-                    '<thead><tr style="color:#a78bfa;font-size:0.78rem;letter-spacing:1.2px">'
+                    '<thead><tr style="color:#a78bfa;font-size:0.8rem;letter-spacing:1.2px">'
                     '<th style="text-align:left;padding-bottom:0.4rem">CONFIG</th>'
                     '<th style="text-align:right">FINAL</th>'
                     '<th style="text-align:right">DD</th>'
@@ -8451,7 +8440,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                     f'<tbody>{_rows4}</tbody></table>', unsafe_allow_html=True,
                 )
                 st.markdown(
-                    '<p style="font-size:0.78rem;color:#c9d0dc;margin-top:0.6rem">'
+                    '<p style="font-size:0.8rem;color:#c9d0dc;margin-top:0.6rem">'
                     "Filters that <b style='color:#ff6fa1'>failed</b> WF: "
                     "team-ROI blacklist, drawdown stake throttle, min-prob ≥ 0.40, "
                     "stacking everything. Why deploy a smaller-profit variant? "
@@ -8576,7 +8565,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                 st.markdown(
                     '<div style="margin-top:0.9rem;padding-top:0.6rem;'
                     'border-top:1px dashed rgba(0,229,255,0.25);'
-                    'font-size:0.78rem;font-weight:800;letter-spacing:1.4px;'
+                    'font-size:0.8rem;font-weight:800;letter-spacing:1.4px;'
                     'text-transform:uppercase;color:#00e5ff">'
                     '🎯 ELO-profile filter (deployed: min team ELO 1500)'
                     '</div>', unsafe_allow_html=True,
@@ -8745,7 +8734,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                 # ── Section: API note ──────────────────────────────────────────
                 _section_header("🔌  Live Odds API", "Reuses Main's API key + cache")
                 st.markdown(
-                    f'<div style="font-size:0.78rem;color:#c9d0dc;line-height:1.5">'
+                    f'<div style="font-size:0.8rem;color:#c9d0dc;line-height:1.5">'
                     f'API key + monthly usage are shared with the Main portfolio — '
                     f'no separate configuration needed here.</div>',
                     unsafe_allow_html=True,
@@ -8877,14 +8866,14 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
         with c4: st.markdown(_stat2(f"{sign2}{roi2:.1f}%", "ROI", roi_col2), unsafe_allow_html=True)
         with c5: st.markdown(_stat2(f"+{mt_stats['avg_ev_pct']:.1f}%" if mt_stats["avg_ev_pct"] >= 0
                                     else f"{mt_stats['avg_ev_pct']:.1f}%",
-                                    "AVG MODEL EV", "#7c4dff"), unsafe_allow_html=True)
+                                    "MODEL EXPECTED", "#7c4dff"), unsafe_allow_html=True)
 
         st.markdown('<div class="divider" style="margin:1.2rem 0"></div>', unsafe_allow_html=True)
 
         # ── Mock Two bankroll history chart (Main parity) ─────────────────────
         history2 = pf.bankroll_history(port2)
         if len(history2) >= 2:
-            st.markdown('<p class="section-label">📈  Mock Two Bankroll Journey</p>',
+            st.markdown('<p class="section-label">Mock Two Bankroll Journey</p>',
                         unsafe_allow_html=True)
             init_br_p2 = float(port2["initial_bankroll"])
             x_vals_p2  = history2["idx"].tolist()
@@ -9086,7 +9075,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                 ))
                 # Endpoint annotations
                 _ends_p2 = ((best_y_p2[-1],  "#00e676", "If all win"),
-                            (exp_y_p2[-1],   "#00e5ff", "Expected"),
+                            (exp_y_p2[-1],   "#00e5ff", "Model expects"),
                             (worst_y_p2[-1], "#ff4081", "If all lose"))
                 _all_y2 = list(y_vals_p2) + best_y_p2 + worst_y_p2 + exp_y_p2
                 _lo2, _hi2 = min(_all_y2), max(_all_y2)
@@ -9151,7 +9140,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
         # ── Mock Two Pending Bets — pend-card-v2 style (parity with Main) ────
         pending2_singles = [b for b in pending2 if b.get("type") != "acca"]
         if pending2_singles:
-            st.markdown('<p class="section-label">⏳  MOCK TWO PENDING BETS</p>',
+            st.markdown('<p class="section-label">MOCK TWO PENDING BETS</p>',
                         unsafe_allow_html=True)
             mkt_colors_p2 = {"H": "#3d6eff", "D": "#ffd600", "A": "#ff4081",
                              "over25": "#7c4dff", "under25": "#00e5ff"}
@@ -9324,7 +9313,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
             st.markdown(
                 '<div style="margin:0.9rem 0 0.4rem;padding-top:0.6rem;'
                 'border-top:1px dashed rgba(124,77,255,0.25);'
-                'font-size:0.78rem;font-weight:800;letter-spacing:1.4px;'
+                'font-size:0.8rem;font-weight:800;letter-spacing:1.4px;'
                 'text-transform:uppercase;color:#a78bfa">'
                 '🧠 Walk-forward filters · replay the live config or experiment'
                 '</div>', unsafe_allow_html=True,
@@ -9371,7 +9360,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
             st.markdown(
                 '<div style="margin:0.7rem 0 0.4rem;padding-top:0.6rem;'
                 'border-top:1px dashed rgba(0,229,255,0.25);'
-                'font-size:0.78rem;font-weight:800;letter-spacing:1.4px;'
+                'font-size:0.8rem;font-weight:800;letter-spacing:1.4px;'
                 'text-transform:uppercase;color:#00e5ff">'
                 '🎯 ELO-profile filter — multi-season grid winner: min team ELO 1500'
                 '</div>', unsafe_allow_html=True,
@@ -9488,7 +9477,7 @@ def tab_portfolio_two(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
 
                     # Research-stack diagnostics — what the v2 sizers actually did
                     st.markdown(
-                        f'<div style="font-size:0.78rem;color:#c9d0dc;margin-top:0.6rem">'
+                        f'<div style="font-size:0.8rem;color:#c9d0dc;margin-top:0.6rem">'
                         f'Mean Baker-McHale shrinkage: <b style="color:#e8eaf0">'
                         f'{summary2.get("mean_shrinkage", 0):.2f}</b> '
                         f'(1.0 = no shrinkage, 0.0 = total) &nbsp;·&nbsp; '
@@ -9811,13 +9800,13 @@ def _render_offseason_card(df, blurb: str, key_prefix: str) -> bool:
             The {info['season_label']} season is complete</div>
         <div style="font-size:0.85rem;color:#c9d0dc;margin-top:0.35rem">
             Final matchday was {info['last_match'].strftime('%-d %B %Y')}. {blurb}</div>
-        <div style="margin-top:1.3rem;font-size:0.78rem;letter-spacing:2.5px;
+        <div style="margin-top:1.3rem;font-size:0.8rem;letter-spacing:2.5px;
              color:#c9d0dc;font-weight:800">NEXT SEASON KICKS OFF IN</div>
         <div style="font-size:2.6rem;font-weight:900;
              background:linear-gradient(90deg,#3d6eff,#7c4dff);
              -webkit-background-clip:text;-webkit-text-fill-color:transparent">
             {info['days_to_kickoff']} days</div>
-        <div style="font-size:0.78rem;color:#b8c0d0">~{info['kickoff'].strftime('%-d %B %Y')}</div>
+        <div style="font-size:0.8rem;color:#b8c0d0">~{info['kickoff'].strftime('%-d %B %Y')}</div>
     </div>
     """, unsafe_allow_html=True)
     c1, c2, c3 = st.columns([2, 3, 2])
@@ -9853,11 +9842,8 @@ def tab_season_review(df):
         return
 
     main_p = view["main"]
-    mt_p   = view["mock_two"]
     main_s = pf.portfolio_stats(main_p)
-    mt_s   = pf.portfolio_stats(mt_p)
     main_clv = pf.clv_summary(main_p)
-    mt_clv   = pf.clv_summary(mt_p)
 
     season_df = df[df["Season"] == season]
     tbl = get_current_table(season_df) if len(season_df) else season_df.iloc[0:0]
@@ -9886,7 +9872,7 @@ def tab_season_review(df):
          text-align:center;padding:2.2rem 1rem 1.9rem;margin-bottom:1.4rem;
          background:linear-gradient(160deg,#11162a 0%,#0d1322 100%);
          border:1px solid #1c2440;border-radius:18px">
-        <div style="font-size:0.78rem;letter-spacing:3px;color:#c9d0dc;font-weight:800">SEASON REVIEW</div>
+        <div style="font-size:0.8rem;letter-spacing:3px;color:#c9d0dc;font-weight:800">SEASON REVIEW</div>
         <div style="font-size:2.4rem;font-weight:900;margin:0.15rem 0;
              background:linear-gradient(90deg,#3d6eff,#7c4dff,#ff4081);
              -webkit-background-clip:text;-webkit-text-fill-color:transparent">{season}</div>
@@ -9898,7 +9884,7 @@ def tab_season_review(df):
     # ── Portfolio scorecards ──────────────────────────────────────────────
     st.markdown(
         '<p class="section-label">'
-        f'{"How the portfolios are doing" if in_progress else "How the portfolios finished"}'
+        f'{"How we are doing" if in_progress else "How we finished"}'
         '</p>', unsafe_allow_html=True)
 
     def _scorecard(title, accent, stats, clv, start, port=None):
@@ -9913,13 +9899,13 @@ def tab_season_review(df):
         clv_v = (clv.get("median_clv") or 0) * 100
         clv_col = "#00e676" if clv_v >= 1.0 else ("#ffd600" if clv_v >= 0 else "#ff6fa1")
         chip = ('display:inline-block;padding:0.22rem 0.7rem;border-radius:999px;'
-                'background:#0d1322;border:1px solid #1c2440;font-size:0.78rem;'
+                'background:#0d1322;border:1px solid #1c2440;font-size:0.8rem;'
                 'color:#c9d0dc;margin:0.15rem 0.2rem;font-weight:700')
         return f"""
         <div style="animation:fadeInUp 0.5s cubic-bezier(.22,.61,.36,1) both;
              padding:1.4rem 1.5rem;background:#11162a;border:1px solid #1c2440;
              border-left:4px solid {accent};border-radius:16px;height:100%">
-            <div style="font-size:0.78rem;letter-spacing:2px;font-weight:800;color:{accent}">{title}</div>
+            <div style="font-size:0.8rem;letter-spacing:2px;font-weight:800;color:{accent}">{title}</div>
             <div style="font-size:2rem;font-weight:900;color:#e8eaf0;margin:0.25rem 0 0">{md.fmt_money(wealth, signed=False)}</div>
             {pend_txt}
             <div style="font-size:0.95rem;font-weight:800;color:{pcol}">
@@ -9932,13 +9918,8 @@ def tab_season_review(df):
             </div>
         </div>"""
 
-    sc1, sc2 = st.columns(2, gap="medium")
-    with sc1:
-        st.markdown(_scorecard("MAIN PORTFOLIO", "#7ea2ff", main_s, main_clv,
-                               main_p["initial_bankroll"], main_p), unsafe_allow_html=True)
-    with sc2:
-        st.markdown(_scorecard("MOCK TWO · RESEARCH TRACK", "#b39dff", mt_s, mt_clv,
-                               mt_p["initial_bankroll"], mt_p), unsafe_allow_html=True)
+    st.markdown(_scorecard("YOUR PORTFOLIO", "#7ea2ff", main_s, main_clv,
+                           main_p["initial_bankroll"], main_p), unsafe_allow_html=True)
 
     # ── Bankroll journey ──────────────────────────────────────────────────
     st.markdown('<p class="section-label" style="margin-top:1.6rem">Bankroll journey</p>',
@@ -9960,19 +9941,13 @@ def tab_season_review(df):
         return xs, ys
 
     mx, my = _bk_series(main_p)
-    tx, ty = _bk_series(mt_p)
-    if mx or tx:
+    if mx:
         fig = go.Figure()
         if mx:
             fig.add_trace(go.Scatter(x=mx, y=my, mode="lines+markers", name="Main",
                                      line=dict(color="#3d6eff", width=3, shape="hv"),
                                      marker=dict(size=5),
                                      hovertemplate="%{x|%d %b}: £%{y:,.0f}<extra>Main</extra>"))
-        if tx:
-            fig.add_trace(go.Scatter(x=tx, y=ty, mode="lines+markers", name="Mock Two",
-                                     line=dict(color="#7c4dff", width=3, shape="hv"),
-                                     marker=dict(size=5),
-                                     hovertemplate="%{x|%d %b}: £%{y:,.0f}<extra>Mock Two</extra>"))
         fig.add_hline(y=main_p["initial_bankroll"], line_dash="dot",
                       line_color="#556", annotation_text="start",
                       annotation_font_color="#556")
@@ -9993,8 +9968,6 @@ def tab_season_review(df):
     all_settled = (
         [{**b, "_port": "Main", "_pcol": "#3d6eff"} for b in main_p["bets"]
          if b["status"] in ("won", "lost")]
-        + [{**b, "_port": "Mock Two", "_pcol": "#7c4dff"} for b in mt_p["bets"]
-           if b["status"] in ("won", "lost")]
     )
     if all_settled:
         top5 = sorted(all_settled, key=lambda b: b.get("profit", 0), reverse=True)[:5]
@@ -10015,10 +9988,10 @@ def tab_season_review(df):
                 {rank_html}
                 <span style="font-size:0.84rem;color:#e8eaf0;font-weight:700;flex:1;min-width:220px">
                     {tb(b['home'], 24)} <span style="color:#b8c0d0">vs</span> {tb(b['away'], 24)}</span>
-                <span style="font-size:0.78rem;font-weight:800;color:{mkt_col};
+                <span style="font-size:0.8rem;font-weight:800;color:{mkt_col};
                      border:1px solid {mkt_col};border-radius:999px;padding:0.1rem 0.55rem">{mkt_lbl}</span>
-                <span style="font-size:0.78rem;color:#c9d0dc">@{b['odds']:.2f} · £{b['stake']:,.0f}</span>
-                <span style="font-size:0.78rem;color:{b['_pcol']};font-weight:700">{b['_port']}</span>
+                <span style="font-size:0.8rem;color:#c9d0dc">@{b['odds']:.2f} · £{b['stake']:,.0f}</span>
+                <span style="font-size:0.8rem;color:{b['_pcol']};font-weight:700">{b['_port']}</span>
                 <span style="font-size:0.9rem;font-weight:900;color:{pcol};min-width:80px;
                      text-align:right">{md.fmt_money(profit)}</span>
             </div>"""
@@ -10026,7 +9999,7 @@ def tab_season_review(df):
         st.markdown("".join(_bet_row(b, i + 1) for i, b in enumerate(top5)),
                     unsafe_allow_html=True)
         st.markdown(
-            '<p style="font-size:0.78rem;color:#b8c0d0;margin:0.7rem 0 0.3rem;'
+            '<p style="font-size:0.8rem;color:#b8c0d0;margin:0.7rem 0 0.3rem;'
             'letter-spacing:1px;font-weight:800">AND THE ONE THAT HURT</p>',
             unsafe_allow_html=True)
         st.markdown(_bet_row(worst), unsafe_allow_html=True)
@@ -10061,7 +10034,7 @@ def tab_season_review(df):
              animation:fadeInUp 0.5s cubic-bezier(.22,.61,.36,1) both">
         <table style="width:100%;border-collapse:collapse;font-size:0.82rem;
                color:#c9d0dc;text-align:center">
-            <thead><tr style="color:#a78bfa;font-size:0.78rem;letter-spacing:1.2px">
+            <thead><tr style="color:#a78bfa;font-size:0.8rem;letter-spacing:1.2px">
                 <th style="padding:0.3rem 0.6rem">#</th>
                 <th style="text-align:left;padding:0.3rem 0.6rem">TEAM</th>
                 <th>P</th><th>W</th><th>D</th><th>L</th>
@@ -10069,7 +10042,7 @@ def tab_season_review(df):
             </tr></thead>
             <tbody>{''.join(rows_html)}</tbody>
         </table></div>
-        <p style="font-size:0.78rem;color:#b8c0d0;margin-top:0.4rem">
+        <p style="font-size:0.8rem;color:#b8c0d0;margin-top:0.4rem">
             <span style="color:#ffd600">▌</span> Champions &nbsp;
             <span style="color:#00e676">▌</span> Champions League &nbsp;
             <span style="color:#00e5ff">▌</span> Europe &nbsp;
@@ -10129,7 +10102,7 @@ def tab_season_review(df):
          background:linear-gradient(160deg,#11162a 0%,#0d1322 100%);
          border:1px solid #1c2440;border-radius:16px;
          animation:fadeInUp 0.5s cubic-bezier(.22,.61,.36,1) both">
-        <div style="font-size:0.78rem;letter-spacing:2.5px;color:#c9d0dc;font-weight:800">
+        <div style="font-size:0.8rem;letter-spacing:2.5px;color:#c9d0dc;font-weight:800">
             {live} KICKS OFF IN</div>
         <div style="font-size:2.4rem;font-weight:900;
              background:linear-gradient(90deg,#3d6eff,#7c4dff);
@@ -10148,34 +10121,35 @@ def tab_season_review(df):
 # Team dossier), Model Check (Calibration / Season review).
 NAV_GROUPS = [
     ("Betting", [
-        ("portfolio",  "💰", "Portfolio",      "Main and Mock Two, open bets, CLV"),
-        ("preflight",  "🛫", "Control Room",   "Gates, verdicts and the runner"),
+        ("portfolio",  ":material/confirmation_number:", "Portfolio",      "Your bets, your stickers, your season"),
+        ("preflight",  ":material/traffic:", "Control Room",   "Gates, verdicts and the runner"),
     ]),
     ("Matches", [
-        ("weekend",    "📅", "Next Matchday",  "Model against the market"),
-        ("results",    "📋", "Last Matchday",  "How the bets and the model did"),
-        ("predict",    "🔮", "Predict",        "Any two teams"),
+        ("weekend",    ":material/calendar_month:", "Next Matchday",  "Model against the market"),
+        ("results",    ":material/scoreboard:", "Last Matchday",  "How the bets and the model did"),
+        ("predict",    ":material/casino:", "Predict",        "Any two teams"),
     ]),
     ("League and model", [
-        ("season",     "🏆", "Season Outlook", "10,000 simulated seasons"),
-        ("teams",      "🔍", "Teams",          "Ratings and team dossiers"),
-        ("modelcheck", "📐", "Model Check",    "Calibration and past seasons"),
+        ("season",     ":material/trophy:", "Season Outlook", "10,000 simulated seasons"),
+        ("teams",      ":material/shield:", "Teams",          "Ratings and team dossiers"),
+        ("modelcheck", ":material/straighten:", "Model Check",    "Calibration and past seasons"),
     ]),
 ]
 # Optional local-only page; the tile appears only when the module is present.
 try:
     import model_guide as _model_guide
-    NAV_GROUPS[2][1].append(("modelguide", "🧠", "How It Works", "The model, step by step"))
+    NAV_GROUPS[2][1].append(("modelguide", ":material/school:", "How It Works", "The model, step by step"))
 except ImportError:
     _model_guide = None
 TAB_REGISTRY = [t for _, group in NAV_GROUPS for t in group]
+_TILE_ORDER = ["portfolio", "weekend", "results", "predict", "season", "teams", "modelcheck", "preflight"]
 
 
 def _read_activity_log(max_events: int = 80) -> list[dict]:
     """Read the last N events from data/activity.log. Returns newest first.
     Empty list if the log doesn't exist or all lines are malformed.
     """
-    log_path = Path("data/activity.log")
+    log_path = preview.DATA_DIR / "activity.log"
     if not log_path.exists():
         return []
     try:
@@ -10346,6 +10320,8 @@ def _render_home_activity(show_tiles: bool = True) -> None:
         if e.get("type") not in ("auto_bet_placed", "settled", "clv_snapshot",
                                  "warning", "error", "fatal"):
             continue
+        if e.get("portfolio", "main") != "main":
+            continue        # Mock Two's events live with its tests, not on Home
         if e["type"] == "clv_snapshot":
             sig = ("clv", e.get("portfolio"), round((e.get("median_clv") or 0), 4), e.get("n"))
         elif e["type"] in ("warning", "error", "fatal"):
@@ -10456,7 +10432,7 @@ def _render_home_screen(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_
     activity log, and only then the navigation (1,300px down on desktop,
     2,200px on a phone). Everything needed at a glance now sits on one screen.
     """
-    main_p, mt_p = pf.load_portfolio(), pf.load_portfolio_two()
+    main_p = pf.load_portfolio()      # Mock Two is a test bench: Portfolio > Testing
     tone, health = _home_health()
     logo = f'<img src="{PL_SYMBOL_URI}" alt="" />' if PL_SYMBOL_URI else ""
     st.markdown(
@@ -10464,38 +10440,25 @@ def _render_home_screen(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_
         f'<div class="ch-sub">Premier League draw model · paper trading</div></div></div>'
         f'{_preflight_chip(health, tone)}</div>', unsafe_allow_html=True)
 
-    # ── Both lines + open risk ───────────────────────────────────────────
-    def line_tile(p, name, accent):
-        stats = pf.portfolio_stats(p)
-        pend = sum(b["stake"] for b in p["bets"] if b["status"] == "pending")
-        wealth = p["bankroll"] + pend
-        clv = pf.clv_summary(p)
-        clv_v = (clv.get("median_clv") or 0) * 100
-        spark = _elo_sparkline_svg(_series_from_bets(p), width=150, height=40)
-        pl = stats["profit"]
-        return (f'<div class="ch-tile"><div class="ch-lbl" style="color:{accent}">{name}</div>'
-                f'<div class="ch-val">{md.fmt_money(wealth, signed=False)}</div>'
-                f'<div class="ch-sub2"><b style="color:{"#00e676" if pl >= 0 else "#ff6fa1"}">'
-                f'{md.fmt_money(pl)}</b> this season · CLV '
-                f'<b style="color:{"#00e676" if clv_v >= 0 else "#ff6fa1"}">{clv_v:+.1f}%</b></div>'
-                f'<div class="ch-spark">{spark}</div></div>')
-    pend_all = [b for p in (main_p, mt_p) for b in p["bets"] if b["status"] == "pending"]
-    risk = sum(b["stake"] for b in pend_all)
-    nxt = min((b["date"] for b in pend_all if b.get("date")), default=None)
-    try:
-        nxt_txt = pd.Timestamp(nxt).strftime("%a %-d %b") if nxt else "–"
-    except Exception:
-        nxt_txt = "–"
-    open_tile = (f'<div class="ch-tile"><div class="ch-lbl">Open bets</div>'
-                 f'<div class="ch-val">{len(pend_all)}</div>'
-                 f'<div class="ch-sub2">{md.fmt_money(risk, signed=False)} at risk · first settles {nxt_txt}</div></div>')
-    st.markdown('<div class="ch-tiles">' + line_tile(main_p, "MAIN", "#7ea2ff")
-                + line_tile(mt_p, "MOCK TWO", "#b39dff") + open_tile + '</div>',
-                unsafe_allow_html=True)
-
-    # ── Next matchday board ─────────────────────────────────────────────
+    # ── The matches, one poster at a time ───────────────────────────────
     state = matchday_state(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m,
                            draw_fc, teams, elo_dict)
+    floodlights.render(state, [("Our bet", main_p)], _BADGE_URL)
+
+    # ── The money ────────────────────────────────────────────────────────
+    clv_v = (pf.clv_summary(main_p).get("median_clv") or 0) * 100
+    profit = pf.portfolio_stats(main_p)["profit"]
+    pend_all = [b for b in main_p["bets"] if b["status"] == "pending"]
+    risk = sum(b["stake"] for b in pend_all)
+    nxt = min((b["date"] for b in pend_all if b.get("date")), default=None)
+    first = f" First one settles {pd.Timestamp(nxt):%a %-d %b}." if nxt else ""
+    _scene(scenes.board([
+        ("Bankroll", md.fmt_money(main_p["bankroll"] + risk, signed=False), "Including open bets"),
+        ("This season", md.fmt_money(profit),
+         f"Typical price {abs(clv_v):.1f}% {'better' if clv_v >= 0 else 'worse'} than the close"),
+        ("Open bets", str(len(pend_all)), f"{md.fmt_money(risk, signed=False)} riding.{first}")]))
+
+    # ── Next matchday board ─────────────────────────────────────────────
     nm = state["next"]
     if nm and state["preds"]:
         span = nm["start"].strftime("%a %-d %b")
@@ -10515,7 +10478,7 @@ def _render_home_screen(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_
             dm = q["main"]["draw"] * 100
             edge = (q["main"]["draw"] - mk["D"]) * 100 if mk else None
             ecol = "#00e676" if (edge or 0) >= 3 else ("#ffd600" if (edge or 0) >= 0 else "#ff6fa1")
-            vm, vt = state["verdicts"]["main"].get(k), state["verdicts"]["mt"].get(k)
+            vm = state["verdicts"]["main"].get(k)
             def chip(v):
                 if not v:
                     return ""
@@ -10527,30 +10490,31 @@ def _render_home_screen(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m, draw_
                 f'<span class="ch-num" style="color:#ffd600">{dm:.0f}%</span>'
                 f'<span class="ch-num">{(mk["D"]*100 if mk else 0):.0f}%</span>'
                 f'<span class="ch-num" style="color:{ecol}">{"–" if edge is None else f"{edge:+.1f}"}</span>'
-                f'<span>{chip(vm)}</span><span>{chip(vt)}</span></div>')
-        st.markdown(
+                f'<span>{chip(vm)}</span></div>')
+        board = (
             f'<div class="ch-board"><div class="ch-board-head"><div><span class="ch-lbl">Next matchday</span>'
             f'<div class="ch-board-title">{span} · {when}</div></div>'
             f'<span class="ch-board-note">{nm["n"]} fixtures · {window}</span></div>'
             f'<div class="ch-row ch-row-h"><span>Kick-off</span><span>Fixture</span><span>Model draw</span>'
-            f'<span>Market</span><span>Edge pp</span><span>Main</span><span>Mock Two</span></div>'
-            + "".join(rows) + '</div>', unsafe_allow_html=True)
+            f'<span>Market</span><span>Edge pp</span><span>Our call</span></div>'
+            + "".join(rows) + '</div>')
+        with st.expander("All fixtures and what we'd bet", expanded=False):
+            st.markdown(board, unsafe_allow_html=True)
 
     # ── Pages ────────────────────────────────────────────────────────────
-    for group, items in NAV_GROUPS:
-        st.markdown(f'<div class="ch-group">{group}</div>', unsafe_allow_html=True)
-        for i, (key, emoji, name, blurb) in enumerate(items):
-            if i % 3 == 0:
-                cols = st.columns(3, gap="small")
-            with cols[i % 3]:
-                if st.button(f"{emoji}  {name}", key=f"navtile_{key}", use_container_width=True):
+    tiles = sorted(TAB_REGISTRY, key=lambda t: _TILE_ORDER.index(t[0]) if t[0] in _TILE_ORDER else 99)
+    with st.container(key="home_nav"):
+        for i in range(0, len(tiles), 4):
+            for col, (key, icon, name, blurb) in zip(st.columns(4, gap="small"), tiles[i:i + 4]):
+                if col.button(name, key=f"navtile_{key}", icon=icon, use_container_width=True):
                     st.session_state["_active_view"] = key
                     st.rerun()
-                st.markdown(f'<div class="ch-blurb">{blurb}</div>', unsafe_allow_html=True)
 
     with st.expander("Recent activity", expanded=False):
         _render_home_activity(show_tiles=False)
 
+    if st.session_state.get("_xg_note"):
+        st.markdown(f'<p class="ch-foot">{st.session_state["_xg_note"]}</p>', unsafe_allow_html=True)
     st.markdown(
         '<p class="ch-foot">DATA: FOOTBALL-DATA.CO.UK · UNDERSTAT · ESPN · THE ODDS API · '
         'BETFAIR EXCHANGE CLOSE · PAPER TRADING ONLY</p>', unsafe_allow_html=True)
@@ -10569,6 +10533,14 @@ def _season_of(day) -> str:
             else f"{day.year - 1}-{str(day.year)[-2:]}")
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _launchd_job_loaded() -> bool:
+    """Is the runner scheduled? Asked of launchctl at most once a minute."""
+    out = subprocess.run(["launchctl", "list"], capture_output=True,
+                         text=True, timeout=5, check=True).stdout
+    return "com.eoinhoustoun.fpred" in out
+
+
 def _preflight_runner_state() -> dict:
     """Last headless-runner activity, and whether the launchd job is loaded.
 
@@ -10578,13 +10550,10 @@ def _preflight_runner_state() -> dict:
     events = _read_activity_log(max_events=200)
     last_run = next((e for e in events if e.get("type") == "run_completed"), None)
     skips = [e for e in events if e.get("type") == "fixture_skipped"]
-    loaded = False
     try:
-        out = subprocess.run(["launchctl", "list"], capture_output=True,
-                             text=True, timeout=5).stdout
-        loaded = "com.eoinhoustoun.fpred" in out
+        loaded = _launchd_job_loaded()
     except Exception:
-        loaded = False
+        loaded = False          # raised, so not cached: the next render retries
     return {"last_run": last_run, "skips": skips[:6], "job_loaded": loaded}
 
 
@@ -10600,7 +10569,7 @@ def _preflight_chip(text: str, tone: str) -> str:
     fg, bg = colours.get(tone, colours["info"])
     return (f'<span style="display:inline-block;padding:0.2rem 0.65rem;'
             f'border-radius:999px;background:{bg};color:{fg};'
-            f'font-size:0.78rem;font-weight:800;letter-spacing:0.6px;'
+            f'font-size:0.8rem;font-weight:800;letter-spacing:0.6px;'
             f'white-space:nowrap">{text}</span>')
 
 
@@ -10659,7 +10628,7 @@ def _preflight_portfolio_card(port: dict, title: str, accent: str) -> str:
       <div style="font-size:0.82rem;color:#c9d0dc;margin-bottom:0.7rem">
         {md.fmt_money(port['bankroll'], signed=False)} cash + {md.fmt_money(pending, signed=False)} pending · {n_season} bets {season} · opened {md.fmt_money(port['initial_bankroll'], signed=False)}</div>
       {rows}
-      <div style="font-size:0.78rem;color:#b8c0d0;margin-top:0.7rem;
+      <div style="font-size:0.8rem;color:#b8c0d0;margin-top:0.7rem;
                   line-height:1.45">{label}</div>
     </div>
     """
@@ -10680,51 +10649,36 @@ def tab_preflight(df, dc_r, dc_draw_r, xgb_m, feat_cols,
     mt_port   = pf.load_portfolio_two()
     match_counts = team_match_counts(df)
 
-    # ── Next matchday hero ───────────────────────────────────────────────
-    # Was a season-kickoff countdown ("first bet-eligible fixture") that kept
-    # counting after the season started. It now counts to the next matchday.
     state = matchday_state(df, dc_r, dc_draw_r, xgb_m, feat_cols, draw_xgb_m,
                            draw_fc, teams, elo_dict)
-    nm = state["next"]
-    if nm:
-        days = nm["days_away"]
-        tone = "#00e676" if days <= 1 else ("#ffd600" if days <= md.BETTING_WINDOW_DAYS else "#b39dff")
-        span = nm["start"].strftime("%A %-d %B")
-        if nm["end"] != nm["start"]:
-            span += " to " + nm["end"].strftime("%A %-d %B")
-        opens = nm["start"] - timedelta(days=md.BETTING_WINDOW_DAYS)
-        window = ("Inside the 14-day betting window" if days <= md.BETTING_WINDOW_DAYS
-                  else f"Betting window opens {opens.strftime('%a %-d %b')}")
-        st.markdown(
-            f'<div class="pnl-hero pnl-neutral" style="border-color:{tone}55">'
-            f'<div class="pnl-tag" style="color:#c9d0dc">Next matchday · {nm["n"]} fixtures</div>'
-            f'<div class="pnl-amount" style="color:{tone}">{days}</div>'
-            f'<div style="font-size:0.95rem;color:#e8eaf0;font-weight:700">'
-            f'days · {span}</div>'
-            f'<div style="font-size:0.86rem;color:#c9d0dc;margin-top:0.3rem">{window}</div></div>',
-            unsafe_allow_html=True,
-        )
+    tone, health = _home_health()
+    items = [(tone, "Automatic runs", {"go": "Running", "hold": "Quiet", "stop": "Check it"}[tone], health)]
+    on = bool(main_port["settings"].get("auto_bet_enabled", False))
+    items.append(("go" if on else "hold", "Betting", "On" if on else "Off",
+                  f"{sum(1 for b in main_port['bets'] if b['status'] == 'pending')} bets open"))
+    if not main_port["settings"].get("use_calibrated_probs", True):
+        items.append(("go", "Draw correction", "Off on purpose",
+                      "Past seasons were more accurate without it. Bets use the model's own chance."))
     else:
-        st.markdown(
-            '<div class="pnl-hero pnl-neutral"><div class="pnl-tag" style="color:#c9d0dc">'
-            'Next matchday</div><div style="font-size:1.1rem;color:#e8eaf0;font-weight:700">'
-            'No fixtures in the next 30 days</div></div>', unsafe_allow_html=True)
+        try:
+            n_cal, has_cal = len(cached_backtest(len(df), test_weeks=40)[0]), "D" in cached_calibrators(len(df))
+            items.append(("go" if has_cal else "hold", "Draw correction", "On" if has_cal else "Off",
+                          f"{n_cal} recent matches" + ("" if has_cal else f", needs {pf.MIN_CALIBRATION_SAMPLES}. Bets use the raw chance.")))
+        except Exception:
+            items.append(("stop", "Draw correction", "Unknown", "Could not be checked"))
+    _scene(scenes.lights(items, "Is everything working?"))
+    if not _detail("preflight", "Show the rules and every verdict"):
+        return
 
     # ── Portfolio posture ────────────────────────────────────────────────
     _section_header("Trading posture",
-                    "What each line would do if a qualifying fixture appeared "
+                    "What we would do if a qualifying fixture appeared "
                     "right now.")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown(_preflight_portfolio_card(main_port, "MAIN", "#7ea2ff"),
-                    unsafe_allow_html=True)
-    with c2:
-        st.markdown(_preflight_portfolio_card(mt_port, "MOCK TWO", "#b39dff"),
-                    unsafe_allow_html=True)
+    st.markdown(_preflight_portfolio_card(main_port, "MAIN", "#7ea2ff"), unsafe_allow_html=True)
 
     # ── Fixture board ────────────────────────────────────────────────────
     _section_header("Next matchday · would we bet?",
-                    "Each line's verdict comes from a dry run of its real auto-bet "
+                    "Each verdict comes from a dry run of the real auto-bet "
                     "on a copy of the portfolio, so it always matches what the "
                     "run will do. The reason names the first gate that stops it.")
     fixtures = state["fixtures"][:12]
@@ -10733,7 +10687,7 @@ def tab_preflight(df, dc_r, dc_draw_r, xgb_m, feat_cols,
         st.info("No upcoming fixtures published yet.")
     else:
         preds = {(q["home"], q["away"]): q for q in state["preds"]}
-        v_main, v_mt = state["verdicts"]["main"], state["verdicts"]["mt"]
+        v_main = state["verdicts"]["main"]
 
         def _verdict_cell(v: dict | None) -> str:
             if not v:
@@ -10745,7 +10699,7 @@ def tab_preflight(df, dc_r, dc_draw_r, xgb_m, feat_cols,
             }.get(v["status"], ("pass", v["status"].upper()))
             return (f'<span style="display:flex;flex-direction:column;gap:0.2rem;'
                     f'align-items:flex-start">{_preflight_chip(label, tone)}'
-                    f'<span style="font-size:0.78rem;color:#c9d0dc;line-height:1.3">'
+                    f'<span style="font-size:0.8rem;color:#c9d0dc;line-height:1.3">'
                     f'{v["text"]}</span></span>')
 
         rows_html = []
@@ -10754,7 +10708,7 @@ def tab_preflight(df, dc_r, dc_draw_r, xgb_m, feat_cols,
             q = preds.get((h, a))
             dm = v_main.get((h, a), {}).get("draw")
             if dm:
-                draw_txt = (f'{dm["raw"]*100:.1f}%<br><span style="font-size:0.78rem;'
+                draw_txt = (f'{dm["raw"]*100:.1f}%<br><span style="font-size:0.8rem;'
                             f'color:#c9d0dc;font-weight:600">cal {dm["cal"]*100:.0f}% · '
                             f'@{dm["odds"]:.2f}</span>')
             elif q:
@@ -10767,16 +10721,16 @@ def tab_preflight(df, dc_r, dc_draw_r, xgb_m, feat_cols,
                 f'{f["date"].strftime("%a %-d %b")}</span>'
                 f'<span><span style="font-size:0.9rem;color:#eef1f5;font-weight:700">'
                 f'{tb(h, 20)} v {tb(a, 20)}</span><br>'
-                f'<span style="font-size:0.78rem;color:#c9d0dc">'
+                f'<span style="font-size:0.8rem;color:#c9d0dc">'
                 f'Elo {elo_dict.get(h, 0):.0f} v {elo_dict.get(a, 0):.0f}</span></span>'
                 f'<span style="font-size:0.95rem;font-weight:900;color:#ffd600;'
                 f'font-variant-numeric:tabular-nums;line-height:1.3">{draw_txt}</span>'
-                f'{_verdict_cell(v_main.get((h, a)))}{_verdict_cell(v_mt.get((h, a)))}</div>')
+                f'{_verdict_cell(v_main.get((h, a)))}</div>')
         st.markdown(
             '<div class="metric-card pf-board" style="text-align:left">'
             '<div class="pf-board-row pf-board-head">'
             '<span>Date</span><span>Fixture</span><span>Raw draw</span>'
-            '<span>Main</span><span>Mock Two</span>'
+            '<span>Our call</span>'
             '</div>' + "".join(rows_html) + '</div>',
             unsafe_allow_html=True)
 
@@ -10831,7 +10785,7 @@ def tab_preflight(df, dc_r, dc_draw_r, xgb_m, feat_cols,
                 f'relegation market</div>'
                 f'<div style="display:grid;'
                 f'grid-template-columns:9rem 5.5rem 1fr 1fr 5rem;gap:0.6rem;'
-                f'font-size:0.78rem;color:#b8c0d0;font-weight:800;'
+                f'font-size:0.8rem;color:#b8c0d0;font-weight:800;'
                 f'letter-spacing:1px;text-transform:uppercase;'
                 f'padding-bottom:0.3rem">'
                 f'<span>Team</span><span>Relegation</span><span>Attack</span>'
@@ -10893,7 +10847,7 @@ def tab_preflight(df, dc_r, dc_draw_r, xgb_m, feat_cols,
 def _render_top_bar(active_key: str) -> None:
     """Compact header for non-home views: small logo + tab title + Home button."""
     meta = next(((e, n, b) for k, e, n, b in TAB_REGISTRY if k == active_key), ("⚽", "—", ""))
-    emoji, name, blurb = meta
+    _, name, blurb = meta
 
     _tb = st.container(key="topbar")
     logo_col, title_col, btn_col = _tb.columns([1, 8, 2])
@@ -10904,20 +10858,20 @@ def _render_top_bar(active_key: str) -> None:
                 unsafe_allow_html=True,
             )
         else:
-            st.markdown(f'<div class="top-bar"><span style="font-size:2rem">{emoji}</span></div>',
+            st.markdown(f'<div class="top-bar"></div>',
                         unsafe_allow_html=True)
     with title_col:
         st.markdown(f"""
         <div class="top-bar">
             <div>
-                <div class="top-bar-title">{emoji}  {name}</div>
+                <div class="top-bar-title">{name}</div>
                 <div class="top-bar-sub">{blurb}</div>
             </div>
         </div>
         """, unsafe_allow_html=True)
     with btn_col:
         st.markdown('<div style="padding-top:0.45rem">', unsafe_allow_html=True)
-        if st.button("← Home", key="home_back", use_container_width=True, help="Back to the control room"):
+        if st.button("Home", icon=":material/arrow_back:", key="home_back", use_container_width=True):
             st.session_state["_active_view"] = None
             st.rerun()
         st.markdown('</div>', unsafe_allow_html=True)
@@ -10930,7 +10884,9 @@ def _log_activity_event(event_type: str, **kwargs) -> None:
     """Append a JSON-Lines event to data/activity.log (same format as
     scripts/run_auto_bet.py so the home-screen activity feed reads them
     interchangeably)."""
-    log_path = Path("data/activity.log")
+    if preview.ACTIVE:
+        return
+    log_path = preview.DATA_DIR / "activity.log"
     log_path.parent.mkdir(exist_ok=True)
     entry = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
              "type": event_type, **kwargs}
@@ -10954,6 +10910,8 @@ def _session_auto_bet(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
     Skips silently when the API key is missing or both portfolios have
     auto-bet disabled. Toasts the user when bets are actually placed.
     """
+    if preview.ACTIVE:
+        return
     # Re-fire only if last run was > 5 minutes ago in this session.
     # Streamlit reruns on every button/widget change; we don't want to
     # refetch live odds on each click.
@@ -11089,6 +11047,8 @@ def _predict_fixtures(fixtures, df, dc_r, dc_draw_r, dc_kn_r, xgb_m, feat_cols,
 def _session_auto_bet_run(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                           draw_xgb_m, draw_fc, teams, elo_dict) -> None:
     """The body of `_session_auto_bet`, run while holding `pf.autobet_lock`."""
+    if preview.ACTIVE:
+        return
     # Load both portfolios fresh — these reads are cheap (small JSONs)
     main_port = pf.load_portfolio()
     mt_port   = pf.load_portfolio_two()
@@ -11299,6 +11259,8 @@ def _boot_html(done: int) -> str:
 
 
 def main():
+    if preview.ACTIVE:
+        st.markdown(preview.CHIP_HTML, unsafe_allow_html=True)
     first_load = not st.session_state.get("_booted")
     boot = st.empty()
     if first_load:
@@ -11319,6 +11281,7 @@ def main():
         if XG_COVERAGE:
             _cur_season = max(XG_COVERAGE)
             _cov = XG_COVERAGE[_cur_season]
+            st.session_state.pop("_xg_note", None)
             if _cov["total"] > 50 and _cov["matched"] / max(_cov["total"], 1) < 0.7:
                 st.warning(
                     f"⚠️ Real xG coverage for {_cur_season} is only "
@@ -11327,7 +11290,8 @@ def main():
                     f"shots-conversion proxy, which is weaker for draw detection."
                 )
             elif _cov.get("footballdata") or _cov.get("fotmob"):
-                st.info(
+                # Nothing is wrong here, so it sits in Home's small print.
+                st.session_state["_xg_note"] = (
                     f"xG source for {_cur_season}: {_cov.get('footballdata', 0)} from "
                     f"football-data and {_cov.get('fotmob', 0)} from saved FotMob files, "
                     f"out of {_cov['total']} matches (Understat unavailable)."
@@ -11375,7 +11339,7 @@ def main():
 
     active_view = st.session_state.get("_active_view")
     # Old view keys from before the eight-tile grouping still route.
-    _alias = {"portfolio2": ("portfolio", "_pf_line", "Mock Two"),
+    _alias = {"portfolio2": ("portfolio", "_pf_line", "Testing"),
               "elo": ("teams", "_teams_view", "Ratings"),
               "teamdeep": ("teams", "_teams_view", "Team dossier"),
               "backtest": ("modelcheck", "_mc_view", "Calibration"),
@@ -11384,6 +11348,8 @@ def main():
         target, k, v = _alias[active_view]
         st.session_state[k] = v
         st.session_state["_active_view"] = active_view = target
+
+    _open_at_top(data={"view": active_view or "home"}, key="open_at_top")
 
     # ── Home screen ──────────────────────────────────────────────────────
     if active_view is None:
@@ -11437,7 +11403,16 @@ def main():
             badge=badge, get_current_stats=get_current_stats,
             calibrators=lambda: cached_calibrators(len(df))))
     elif active_view == "portfolio":
-        if _view_switch("_pf_line", ["Main", "Mock Two"]) == "Main":
+        pf_view = _view_switch("_pf_line", ["Tickets", "Stickers", "Numbers", "Testing"])
+        if pf_view in ("Tickets", "Stickers"):
+            # Settled the same way the numbers views do it: only under the lock.
+            mine = [("Main", pf.settle_and_save(df, "main")[0])]
+            if pf_view == "Tickets":
+                tickets.render(mine, _BADGE_URL, tickets.scores_from_results(df))
+            else:
+                stickers.render(mine, _BADGE_URL, floodlights.load_faces(),
+                                tickets.scores_from_results(df))
+        elif pf_view == "Numbers":
             tab_portfolio(df, df_features, dc_r, dc_draw_r, xgb_m, feat_cols,
                           draw_xgb_m, draw_fc, teams, elo_dict)
         else:
@@ -11452,7 +11427,7 @@ def main():
 
     st.markdown("<br><br>", unsafe_allow_html=True)
     st.markdown(
-        '<p style="text-align:center;font-size:0.78rem;color:#9aa6ba;letter-spacing:2px">'
+        '<p style="text-align:center;font-size:0.8rem;color:#9aa6ba;letter-spacing:2px">'
         'DATA: FOOTBALL-DATA.CO.UK · UNDERSTAT · ESPN · THE ODDS API · BETFAIR EXCHANGE CLOSE · '
         'MODEL: DIXON-COLES + XGBOOST + DRAW SPECIALIST, CALIBRATED · PAPER TRADING ONLY</p>',
         unsafe_allow_html=True,

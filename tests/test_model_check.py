@@ -58,3 +58,15 @@ def test_season_table_and_rolling_rate():
 
 def test_missing_pack_is_handled(tmp_path):
     assert mc.load_pack(tmp_path / "nope.pkl") == (None, None)
+
+
+def test_weekly_frame_is_preferred_and_bet_zone_counts_only_bettable_draws(tmp_path, monkeypatch):
+    monkeypatch.setattr(mc, "PACK_PATH", tmp_path / "nope.pkl")
+    monkeypatch.setattr(mc, "WEEKLY_PATH", tmp_path / "w.csv")
+    assert mc.load() is None
+    f = _frame().assign(p_d=[0.29] * 300 + [0.30] * 50 + [0.40] * 50, drew=[1.0] * 300 + [1.0] * 25 + [0.0] * 75)
+    f.to_csv(mc.WEEKLY_PATH, index=False)
+    got = mc.load()
+    assert mc.source_path() == mc.WEEKLY_PATH and got["Season"].iloc[0] == "2024-25"
+    said, happened, n = mc.bet_zone(got)
+    assert (round(said, 3), happened, n) == (0.35, 0.25, 100)
