@@ -322,7 +322,7 @@ def main() -> int:
                     base = dict(home=h, away=a, date=ds, market=mkt, selection=lbl,
                                 odds=place_o, detect_odds=detect_o,
                                 home_elo=elo_dict.get(h), away_elo=elo_dict.get(a))
-                    main_cands.append({**base, "model_prob": m_prob,
+                    main_cands.append({**base, "model_prob": m_prob, "sharp_1x2": sharp_1x2,
                                         "ev": pf.compute_ev(m_prob, ev_ref) if ev_ref else -1})
                     mt_cands.append({**base, "model_prob": mt_prob, "sharp_1x2": sharp_1x2,
                                       "ev": pf.compute_ev(mt_prob, ev_ref) if ev_ref else -1})

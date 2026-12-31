@@ -698,6 +698,9 @@ def auto_place_value_bets(p: dict, candidates: list[dict], threshold: float,
     min_raw_draw  = p["settings"].get("min_raw_draw_prob")   # None = off
 
     # ── Optional v2-style filters for Main (defaults all OFF) ──
+    # Draw stakes sized from the model pulled toward the market (None = off).
+    # Selection, EV and the recorded model_prob are untouched.
+    shrink_beta      = p["settings"].get("main_market_shrink_beta")
     main_max_ev      = p["settings"].get("main_max_ev_pct")
     main_max_ev      = float(main_max_ev) if main_max_ev is not None else None
     main_banned_dows   = set(p["settings"].get("main_banned_dows", []))
@@ -742,15 +745,23 @@ def auto_place_value_bets(p: dict, candidates: list[dict], threshold: float,
 
         # Compute Kelly fraction (don't multiply by bankroll yet — sim correction
         # may scale this down before placement)
-        if odds > 1 and eff_prob > 0:
+        size_prob, mkt_prob = eff_prob, None
+        if shrink_beta is not None and c.get("market") == "D":
+            mkt_prob = sharp_draw_prob(c.get("sharp_1x2"))
+        if mkt_prob is not None:
+            # min(): a market above the model must never raise a stake.
+            size_prob = min(eff_prob, market_shrunk_prob(eff_prob, mkt_prob,
+                                                         float(shrink_beta)))
+        if odds > 1 and size_prob > 0:
             b_ = odds - 1.0
-            q_ = 1.0 - eff_prob
-            full_kelly = max(0.0, (eff_prob * b_ - q_) / b_)
+            q_ = 1.0 - size_prob
+            full_kelly = max(0.0, (size_prob * b_ - q_) / b_)
         else:
             full_kelly = 0.0
         kelly_pct = min(full_kelly * kelly_frac, max_stake_pct)
 
         enriched.append({**c, "_eff_prob": eff_prob, "_eff_ev": eff_ev,
+                         "_size_prob": size_prob, "_mkt_prob": mkt_prob,
                          "_raw_prob": raw_prob, "_kelly_pct": kelly_pct,
                          "_detect_odds": detect_odds})
 
@@ -867,6 +878,10 @@ def auto_place_value_bets(p: dict, candidates: list[dict], threshold: float,
         )
         # Tag with sim factor for auditing parity with v2
         bet["sim_factor"] = c["_sim_factor"]
+        if c["_mkt_prob"] is not None:
+            bet["market_prob"] = round(float(c["_mkt_prob"]), 4)
+            bet["size_prob"]   = round(float(c["_size_prob"]), 4)
+            bet["market_shrink_beta"] = float(shrink_beta)
         if c.get("_detect_odds") and c["_detect_odds"] != c["odds"]:
             bet["detect_odds"] = c["_detect_odds"]
         placed.append(bet)
@@ -2426,12 +2441,25 @@ def kelly_stake_uncertainty_adjusted(
     return round(bankroll * capped, 2), round(shrinkage, 4)
 
 
+def sharp_draw_prob(sharp_1x2: dict | None) -> float | None:
+    """The margin-free draw chance in a full set of sharp (Pinnacle) prices.
+
+    None when any of the three prices is missing: the margin cannot be taken
+    out of a partial set.
+    """
+    if not sharp_1x2 or not all(float(sharp_1x2.get(k) or 0) > 1 for k in ("H", "D", "A")):
+        return None
+    inv = {k: 1.0 / float(sharp_1x2[k]) for k in ("H", "D", "A")}
+    return inv["D"] / sum(inv.values())
+
+
 def market_shrunk_prob(p_model: float, p_market: float, beta: float) -> float:
     """Pull a model probability toward the margin-free market in logit space.
 
     logit p = logit m + beta * (logit p_model - logit m). beta = 1 returns the
-    model, beta = 0 the market. Used for Kelly SIZING only on Mock Two
-    (`v2_market_shrink_beta`); selection still runs on the model's own EV.
+    model, beta = 0 the market. Used for Kelly SIZING only, on Mock Two
+    (`v2_market_shrink_beta`) and on Main (`main_market_shrink_beta`, since
+    30 Dec 2026); selection still runs on the model's own EV.
     Research: scripts/research_shrunk_sizing.py (17 Oct 2026).
     """
     eps = 1e-4
@@ -3005,11 +3033,9 @@ def auto_place_value_bets_v2(
                     shrink = max(0.0, 1.0 - max(0.0, var_p) / p_var_max)
 
         size_prob, mkt_prob = eff_prob, None
-        sharp3 = c.get("sharp_1x2")
-        if (shrink_beta is not None and c.get("market") == "D" and sharp3
-                and all(float(sharp3.get(k) or 0) > 1 for k in ("H", "D", "A"))):
-            inv = {k: 1.0 / float(sharp3[k]) for k in ("H", "D", "A")}
-            mkt_prob = inv["D"] / sum(inv.values())
+        if shrink_beta is not None and c.get("market") == "D":
+            mkt_prob = sharp_draw_prob(c.get("sharp_1x2"))
+        if mkt_prob is not None:
             size_prob = market_shrunk_prob(eff_prob, mkt_prob, float(shrink_beta))
 
         if odds > 1 and size_prob > 0:

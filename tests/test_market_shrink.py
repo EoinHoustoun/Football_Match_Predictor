@@ -65,3 +65,38 @@ def test_shrink_never_touches_main():
     a = pf.auto_place_value_bets(_port(), [_cand()], 0.05)
     b = pf.auto_place_value_bets(_port(v2_market_shrink_beta=0.5), [_cand()], 0.05)
     assert a[0]["stake"] == b[0]["stake"]
+
+
+# ── Main (`main_market_shrink_beta`, since 30 Dec 2026) ──────────────────────
+
+def test_main_shrink_cuts_the_stake_but_places_the_same_bet():
+    off = pf.auto_place_value_bets(_port(), [_cand()], 0.05)
+    on = pf.auto_place_value_bets(_port(main_market_shrink_beta=0.5), [_cand()], 0.05)
+    assert len(off) == len(on) == 1
+    assert 0 < on[0]["stake"] < off[0]["stake"]
+    assert on[0]["model_prob"] == off[0]["model_prob"]
+    assert on[0]["ev"] == off[0]["ev"]
+    assert on[0]["market_prob"] < on[0]["size_prob"] < 0.36
+    assert "market_prob" not in off[0]
+
+
+def test_main_shrink_never_raises_a_stake():
+    short = {"H": 4.0, "D": 2.0, "A": 4.0}   # market draw chance above the model's
+    off = pf.auto_place_value_bets(_port(), [_cand(sharp=short)], 0.05)
+    on = pf.auto_place_value_bets(_port(main_market_shrink_beta=0.5), [_cand(sharp=short)], 0.05)
+    assert on[0]["stake"] == off[0]["stake"]
+
+
+def test_main_without_a_full_sharp_triplet_is_unchanged():
+    off = pf.auto_place_value_bets(_port(), [_cand(sharp={"D": 4.2})], 0.05)
+    on = pf.auto_place_value_bets(_port(main_market_shrink_beta=0.5), [_cand(sharp={"D": 4.2})], 0.05)
+    assert on[0]["stake"] == off[0]["stake"]
+
+
+def test_both_candidate_builders_give_main_the_sharp_prices():
+    """Without these the setting silently does nothing."""
+    from pathlib import Path
+    root = Path(pf.__file__).parent
+    for name in ("matchday.py", "scripts/run_auto_bet.py"):
+        src = (root / name).read_text()
+        assert 'main_cands.append({**base, "model_prob": m_prob, "sharp_1x2": sharp_1x2,' in src
