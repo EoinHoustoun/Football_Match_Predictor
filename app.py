@@ -6369,12 +6369,15 @@ def _odds_move_html(bet: dict) -> str:
 def _mt_sizing_blurb(p2: dict) -> str:
     """What actually differs in Mock Two's live sizing, read from its settings."""
     s2 = p2.get("settings", {})
-    parts = [f"{float(s2.get('kelly_fraction', 1.0)):g}x Kelly",
-             f"max stake {float(s2.get('max_stake_pct', 0.25)):.0%}"]
-    if s2.get("use_uncertainty_kelly"):
-        parts.append("Baker-McHale uncertainty-shrunk Kelly")
-    if s2.get("use_simultaneous_kelly"):
-        parts.append("simultaneous-bet correction")
+    if s2.get("v2_flat_stake_pct") is not None:
+        parts = [f"flat {float(s2['v2_flat_stake_pct']):.1%} of cash on every bet"]
+    else:
+        parts = [f"{float(s2.get('kelly_fraction', 1.0)):g}x Kelly",
+                 f"max stake {float(s2.get('max_stake_pct', 0.25)):.0%}"]
+        if s2.get("use_uncertainty_kelly"):
+            parts.append("Baker-McHale uncertainty-shrunk Kelly")
+        if s2.get("use_simultaneous_kelly"):
+            parts.append("simultaneous-bet correction")
     if s2.get("detect_source") == "PS":
         parts.append("edge measured at Pinnacle, placed at best price")
     return " &nbsp;·&nbsp; ".join(parts)

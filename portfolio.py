@@ -2951,6 +2951,10 @@ def auto_place_value_bets_v2(
     min_raw_draw  = p["settings"].get("min_raw_draw_prob")   # None = off
     # Draw stakes sized from the model pulled toward Pinnacle (None = off)
     shrink_beta   = p["settings"].get("v2_market_shrink_beta")
+    # Every bet the same share of cash (None = off, Kelly decides the stake).
+    # Kelly still runs: a bet it would not stake is not placed, and its share
+    # is recorded on the bet so the two rules can be compared like for like.
+    flat_pct      = p["settings"].get("v2_flat_stake_pct")
 
     # ── Mock Two Phase 2 filters (defaults: all OFF until WF-validated) ──
     settings_v2 = p["settings"]
@@ -3153,6 +3157,11 @@ def auto_place_value_bets_v2(
     else:
         for q in qualifying:
             q["_sim_factor"] = 1.0
+    if flat_pct is not None:
+        for q in qualifying:
+            q["_kelly_alt"]  = q["_kelly_pct"]
+            q["_sim_factor"] = 1.0
+            q["_kelly_pct"]  = min(float(flat_pct), max_stake_pct)
 
     # Compute drawdown throttle factor (constant across this call — stake
     # decisions all happen with the same peak/current bankroll snapshot)
@@ -3200,6 +3209,9 @@ def auto_place_value_bets_v2(
             bet["v2_market_prob"] = round(float(c["_mkt_prob"]), 4)
             bet["v2_size_prob"]   = round(float(c["_size_prob"]), 4)
             bet["v2_market_shrink_beta"] = float(shrink_beta)
+        if flat_pct is not None:
+            bet["v2_flat_stake_pct"] = float(flat_pct)
+            bet["v2_kelly_pct_alt"]  = round(float(c["_kelly_alt"]), 6)
         bet["model_variant"]      = p["settings"].get("model_variant", "dixon-coles-kn")
         if c.get("_detect_odds") and c["_detect_odds"] != c["odds"]:
             bet["detect_odds"] = c["_detect_odds"]
